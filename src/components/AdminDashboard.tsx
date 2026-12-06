@@ -70,7 +70,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
     setRecentIncrement({ productName: log.productName, quantity: log.quantity });
     setConfirmedReceiptFeedback(
-      `Success: Barang sudah diterima! (+${log.quantity} Box ${log.productName} ditambahkan ke stok & antrian ${log.id} dihapus)`
+      `Berhasil: Barang sudah diterima! (+${log.quantity} Box ${log.productName} ditambahkan ke stok & antrian ${log.id} dihapus)`
     );
     setTimeout(() => setRecentIncrement(null), 5000);
     setTimeout(() => setConfirmedReceiptFeedback(null), 6000);
@@ -88,11 +88,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#311309] text-[#FFCC00] font-headline font-bold text-[10px] uppercase tracking-wider"
               >
                 <span className="material-symbols-outlined text-xs">visibility</span>
-                Mode Monitoring Staf Pusat • Read-Only
+                Mode Monitoring Staf Pusat • Hanya Lihat
               </span>
             )}
             <span className="font-headline font-bold text-xs uppercase tracking-widest text-[#EA580C]">
-              {readOnlyMonitoring ? 'Monitoring Cabang' : 'Outlet Admin Dashboard'} • Cabang {activeOutlet.name.replace('Outlet ', '')}
+              {readOnlyMonitoring ? 'Monitoring Cabang' : 'Dasbor Admin Outlet'} • Cabang {activeOutlet.name.replace('Outlet ', '')}
             </span>
           </div>
           <h1
@@ -102,7 +102,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             {activeOutlet.name}
           </h1>
           <p className="font-body text-xs sm:text-sm text-[#5C4033] mt-1">
-            {activeOutlet.address} • Hours: {activeOutlet.hours}
+            {activeOutlet.address} • Jam Buka: {activeOutlet.hours}
           </p>
         </div>
 
@@ -110,7 +110,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           type="button"
           data-testid="print-restock-btn"
           onClick={() => setIsRestockModalOpen(true)}
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded-xl font-headline font-extrabold text-xs sm:text-sm shadow-sm active:scale-95 transition-all cursor-pointer shrink-0"
+          className="btn-press inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded-xl font-headline font-extrabold text-xs sm:text-sm shadow-sm cursor-pointer shrink-0"
         >
           <span className="material-symbols-outlined text-lg">print</span>
           <span>Cetak Daftar Restok</span>
@@ -121,38 +121,38 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       <div className="no-print grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white rounded-2xl p-4 border border-[#311309]/10 shadow-xs">
           <span className="font-headline font-bold text-xs uppercase tracking-wider text-[#5C4033]">
-            Branch Live Orders
+            Pesanan Masuk Cabang
           </span>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="font-headline font-black text-3xl text-[#311309] tabular-nums">
               {branchOrders.length}
             </span>
-            <span className="text-xs text-[#5C4033] font-medium">orders in queue</span>
+            <span className="text-xs text-[#5C4033] font-medium">pesanan dalam antrean</span>
           </div>
         </div>
 
         <div className="bg-white rounded-2xl p-4 border border-[#311309]/10 shadow-xs">
           <span className="font-headline font-bold text-xs uppercase tracking-wider text-[#5C4033]">
-            Branch Physical Stock
+            Stok Fisik Cabang
           </span>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="font-headline font-black text-3xl text-[#311309] tabular-nums">
               {totalBranchBoxes}
             </span>
-            <span className="text-xs text-[#5C4033] font-medium">boxes available</span>
+            <span className="text-xs text-[#5C4033] font-medium">box tersedia</span>
           </div>
         </div>
 
         <div className="bg-white rounded-2xl p-4 border border-[#311309]/10 shadow-xs">
           <span className="font-headline font-bold text-xs uppercase tracking-wider text-[#5C4033]">
-            Variants Needing Restock
+            Varian Perlu Restok
           </span>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="font-headline font-black text-3xl text-[#EA580C] tabular-nums">
               {restockItems.length}
             </span>
             <span className="text-xs text-[#5C4033] font-medium tabular-nums">
-              ({totalRestockNeeded} boxes to par)
+              ({totalRestockNeeded} box ke target penuh)
             </span>
           </div>
         </div>
@@ -289,10 +289,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#311309]/10">
           <div>
             <h2 className="font-headline font-black text-lg sm:text-xl text-[#311309]">
-              Live Inventory — {activeOutlet.name.replace('Outlet ', '')}
+              Stok Cabang Langsung — {activeOutlet.name.replace('Outlet ', '')}
             </h2>
             <p className="font-body text-xs text-[#5C4033]">
-              Real-time stock limits, reorder points, and par targets strictly for {activeOutlet.name}
+              Batas stok real-time, titik pesan ulang, dan target kapasitas khusus untuk {activeOutlet.name}
             </p>
           </div>
 
@@ -306,7 +306,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   : 'bg-[#FFF8E1] text-[#311309]'
               }`}
             >
-              All Variants ({inventoryRows.length})
+              Semua Varian ({inventoryRows.length})
             </button>
             <button
               type="button"
@@ -317,7 +317,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   : 'bg-[#FFF8E1] text-[#311309]'
               }`}
             >
-              Low / Empty ({restockItems.length})
+              Menipis / Habis ({restockItems.length})
             </button>
           </div>
         </div>
@@ -326,14 +326,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="border-b border-[#311309]/15 text-xs font-headline font-extrabold uppercase tracking-wider text-[#5C4033]">
-                <th className="py-3 pr-4">Flavor / Material</th>
-                <th className="py-3 px-3">Category</th>
-                <th className="py-3 px-3 text-right">Stock Qty</th>
-                <th className="py-3 px-3 text-right">Reorder Point</th>
-                <th className="py-3 px-3 text-right">Par Capacity</th>
+                <th className="py-3 pr-4">Varian Rasa</th>
+                <th className="py-3 px-3">Kategori</th>
+                <th className="py-3 px-3 text-right">Jumlah Stok</th>
+                <th className="py-3 px-3 text-right">Batas Minimum</th>
+                <th className="py-3 px-3 text-right">Kapasitas Penuh</th>
                 <th className="py-3 px-3">Status</th>
                 <th className="py-3 pl-3 text-right">
-                  {readOnlyMonitoring ? 'Monitoring' : 'Quick Adjust'}
+                  {readOnlyMonitoring ? 'Pemantauan' : 'Atur Cepat'}
                 </th>
               </tr>
             </thead>
@@ -383,13 +383,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             : 'bg-emerald-100 text-emerald-800'
                         }`}
                       >
-                        {row.status}
+                        {row.status === 'Out of Stock'
+                          ? 'Stok Habis'
+                          : row.status === 'Low Stock'
+                          ? 'Stok Menipis'
+                          : 'Tersedia'}
                       </span>
                     </td>
                     <td className="py-3 pl-3 text-right">
                       {readOnlyMonitoring ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FFF8E1] border border-[#311309]/10 font-mono-nums text-xs font-bold text-[#5C4033]">
-                          Read-Only
+                          Hanya Lihat
                         </span>
                       ) : (
                         <div className="inline-flex items-center gap-1.5 bg-[#FFF8E1] p-1 rounded-lg border border-[#311309]/15">
@@ -399,7 +403,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               onUpdateStock(activeOutlet.id, row.productId, Math.max(0, row.stock - 1))
                             }
                             className="w-6 h-6 rounded-md bg-white text-[#311309] font-bold text-xs hover:bg-stone-100 cursor-pointer"
-                            aria-label={`Decrease stock for ${row.productName}`}
+                            aria-label={`Kurangi stok untuk ${row.productName}`}
                           >
                             -
                           </button>
@@ -412,7 +416,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               onUpdateStock(activeOutlet.id, row.productId, row.stock + 1)
                             }
                             className="w-6 h-6 rounded-md bg-[#EA580C] text-white font-bold text-xs hover:bg-[#C2410C] cursor-pointer"
-                            aria-label={`Increase stock for ${row.productName}`}
+                            aria-label={`Tambah stok untuk ${row.productName}`}
                           >
                             +
                           </button>
@@ -435,10 +439,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#311309]/10">
           <div>
             <h2 className="font-headline font-black text-lg sm:text-xl text-[#311309]">
-              Live Orders — {activeOutlet.name.replace('Outlet ', '')}
+              Pesanan Langsung — {activeOutlet.name.replace('Outlet ', '')}
             </h2>
             <p className="font-body text-xs text-[#5C4033]">
-              Filtered strictly for {activeOutlet.name}
+              Menampilkan pesanan khusus untuk {activeOutlet.name}
             </p>
           </div>
 
@@ -454,7 +458,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     : 'bg-[#FFF8E1] text-[#311309] hover:bg-[#FFCC00]/40'
                 }`}
               >
-                {status === 'all' ? `All (${branchOrders.length})` : status}
+                {status === 'all' ? `Semua (${branchOrders.length})` : status}
               </button>
             ))}
           </div>
@@ -464,10 +468,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <div className="py-10 text-center bg-[#FFFBEB] rounded-xl border border-[#311309]/10">
             <span className="material-symbols-outlined text-3xl text-[#5C4033]/50">inbox</span>
             <p className="font-headline font-bold text-sm text-[#311309] mt-1">
-              No live orders for {activeOutlet.name}
+              Belum ada pesanan masuk untuk {activeOutlet.name}
             </p>
             <p className="font-body text-xs text-[#5C4033] mt-0.5">
-              Orders checked out for this branch appear here immediately.
+              Pesanan yang masuk ke cabang ini akan langsung tampil di sini.
             </p>
           </div>
         ) : (
@@ -504,7 +508,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <p className="font-body text-sm font-bold text-[#311309]">
                     {order.customerName}{' '}
                     <span className="font-normal text-xs text-[#5C4033]">
-                      ({order.customerPhone}) • {order.deliveryMode === 'delivery' ? 'Delivery' : 'Pickup'} • {order.paymentMethod}
+                      ({order.customerPhone}) • {order.deliveryMode === 'delivery' ? 'Antar Kurir' : 'Ambil di Outlet'} • {order.paymentMethod}
                     </span>
                   </p>
 
@@ -522,32 +526,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <button
                       type="button"
                       onClick={() => onUpdateOrderStatus(order.id, 'Diproses')}
-                      className="px-3.5 py-2 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded-lg font-headline font-bold text-xs cursor-pointer transition-colors"
+                      className="btn-press px-3.5 py-2 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded-lg font-headline font-bold text-xs cursor-pointer"
                     >
-                      Process Order
+                      Proses Pesanan
                     </button>
                   )}
                   {!readOnlyMonitoring && order.status === 'Diproses' && (
                     <button
                       type="button"
                       onClick={() => onUpdateOrderStatus(order.id, 'Siap')}
-                      className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-headline font-bold text-xs cursor-pointer transition-colors"
+                      className="btn-press px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-headline font-bold text-xs cursor-pointer"
                     >
-                      Mark Ready
+                      Tandai Siap
                     </button>
                   )}
                   {!readOnlyMonitoring && order.status === 'Siap' && (
                     <button
                       type="button"
                       onClick={() => onUpdateOrderStatus(order.id, 'Selesai')}
-                      className="px-3.5 py-2 bg-[#311309] hover:bg-[#4A1D0F] text-[#FFCC00] rounded-lg font-headline font-bold text-xs cursor-pointer transition-colors"
+                      className="btn-press px-3.5 py-2 bg-[#311309] hover:bg-[#4A1D0F] text-[#FFCC00] rounded-lg font-headline font-bold text-xs cursor-pointer"
                     >
-                      Complete
+                      Selesai
                     </button>
                   )}
                   {readOnlyMonitoring && (
                     <span className="px-2.5 py-1 rounded-lg bg-[#FFF8E1] border border-[#311309]/10 text-[11px] font-headline font-bold text-[#5C4033]">
-                      Monitoring
+                      Pemantauan
                     </span>
                   )}
                 </div>
@@ -574,7 +578,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 type="button"
                 onClick={() => setIsRestockModalOpen(false)}
                 className="w-8 h-8 rounded-lg bg-white/85 hover:bg-white text-[#311309] flex items-center justify-center cursor-pointer"
-                aria-label="Close restock sheet"
+                aria-label="Tutup daftar restok"
               >
                 <span className="material-symbols-outlined text-lg">close</span>
               </button>
@@ -591,24 +595,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </span>
                 </div>
                 <span className="font-mono-nums text-xs text-[#5C4033]">
-                  {new Date().toLocaleDateString('en-GB')}
+                  {new Date().toLocaleDateString('id-ID')}
                 </span>
               </div>
 
               {restockItems.length === 0 ? (
                 <div className="p-6 text-center bg-emerald-50 rounded-xl border border-emerald-200">
                   <p className="font-headline font-bold text-sm text-emerald-900">
-                    All 12 flavors at {activeOutlet.name} are currently above minimum par threshold.
+                    Seluruh 12 varian di {activeOutlet.name} saat ini aman di atas batas stok minimum.
                   </p>
                 </div>
               ) : (
                 <table className="w-full text-left border-collapse text-sm">
                   <thead>
                     <tr className="border-b-2 border-[#311309] text-xs font-headline font-extrabold uppercase text-[#311309]">
-                      <th className="py-2 pr-3">Variant</th>
-                      <th className="py-2 px-3 text-right">On Hand</th>
-                      <th className="py-2 px-3 text-right">Par Target</th>
-                      <th className="py-2 pl-3 text-right">Restock Order</th>
+                      <th className="py-2 pr-3">Varian</th>
+                      <th className="py-2 px-3 text-right">Stok Saat Ini</th>
+                      <th className="py-2 px-3 text-right">Target Penuh</th>
+                      <th className="py-2 pl-3 text-right">Jumlah Restok</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-stone-200">
@@ -632,7 +636,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <tfoot>
                     <tr className="border-t-2 border-[#311309] font-headline font-black text-[#311309]">
                       <td className="py-3" colSpan={3}>
-                        Total Boxes to Dispatch
+                        Total Box yang Dikirim
                       </td>
                       <td className="py-3 text-right font-mono-nums text-[#EA580C]">
                         +{totalRestockNeeded} box
@@ -647,18 +651,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setIsRestockModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-white border border-[#311309]/15 font-headline font-bold text-xs text-[#311309] cursor-pointer"
+                className="btn-press px-4 py-2 rounded-xl bg-white border border-[#311309]/15 font-headline font-bold text-xs text-[#311309] cursor-pointer"
               >
-                Close
+                Tutup
               </button>
               <button
                 type="button"
                 data-testid="confirm-print-btn"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white font-headline font-extrabold text-xs cursor-pointer shadow-sm"
+                className="btn-press inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white font-headline font-extrabold text-xs cursor-pointer shadow-sm"
               >
                 <span className="material-symbols-outlined text-base">print</span>
-                <span>Print Now</span>
+                <span>Cetak Sekarang</span>
               </button>
             </div>
           </div>

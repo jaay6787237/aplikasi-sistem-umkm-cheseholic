@@ -98,7 +98,7 @@ export function LoginScreen({
               <h2 className="font-headline font-extrabold text-white text-lg mt-0.5">
                 {currentSession.name}
               </h2>
-              <p className="text-xs text-amber-100/75">Login pukul {currentSession.loggedInAt}</p>
+              <p className="text-xs text-amber-100/75">Masuk pukul {currentSession.loggedInAt}</p>
             </div>
           </div>
 
@@ -112,14 +112,14 @@ export function LoginScreen({
               }}
               className="py-2.5 px-4 bg-[#FFCC00] hover:bg-[#FFA800] text-[#311309] rounded-xl font-headline font-extrabold text-xs shadow-xs transition-colors cursor-pointer"
             >
-              Ke Workspace
+              Buka Ruang Kerja
             </button>
             <button
               type="button"
               onClick={handleSignOut}
               className="py-2.5 px-4 bg-white/10 hover:bg-white/20 text-rose-200 rounded-xl font-headline font-bold text-xs transition-colors cursor-pointer"
             >
-              Logout
+              Keluar
             </button>
           </div>
         </div>
@@ -184,7 +184,7 @@ export function LoginScreen({
             <span className="material-symbols-outlined text-2xl">shield_lock</span>
           </div>
           <h1 className="text-2xl font-black font-headline text-[#311309]">
-            Cheeseholic Staff Portal
+            Portal Staf Cheeseholic
           </h1>
           <p className="text-xs text-[#5C4033] mt-1">
             Masuk menggunakan username &amp; password resmi outlet cabang atau dapur pusat Anda.

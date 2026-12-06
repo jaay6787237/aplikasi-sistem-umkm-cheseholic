@@ -104,14 +104,14 @@
 
 @media (hover: hover) {
   .card-interactive:hover {
-    transform: translate3d(0, -6px, 0);
-    box-shadow: 0 18px 34px -10px rgba(49, 19, 9, 0.16);
+    transform: translate3d(0, -5px, 0);
+    box-shadow: 0 18px 34px -10px rgba(49, 19, 9, 0.22);
   }
 }
 
 .card-interactive:active {
-  transform: translate3d(0, 0, 0) scale(0.975);
-  box-shadow: 0 6px 14px -6px rgba(49, 19, 9, 0.14);
+  transform: translate3d(0, 1px, 0) scale(0.976);
+  box-shadow: 0 4px 10px -2px rgba(49, 19, 9, 0.14);
 }
 
 /* 3. Skeleton Shimmer (LOADING) */
@@ -127,10 +127,10 @@
 .skeleton-shimmer {
   background: linear-gradient(
     110deg,
-    #FFF2BF 8%,
-    #FFFDF4 28%,
-    #FFE58F 46%,
-    #FFF2BF 68%
+    #FFF8DC 8%,
+    #FFFFFF 28%,
+    #FFE57F 46%,
+    #FFF8DC 68%
   );
   background-size: 200% 100%;
   animation: skeleton-shimmer-sweep 1.35s linear infinite;

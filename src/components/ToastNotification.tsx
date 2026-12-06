@@ -44,7 +44,7 @@ export const ToastNotification: React.FC<ToastNotificationProps> = ({ toasts, on
         return (
           <div
             key={toast.id}
-            className={`pointer-events-auto bg-white/95 backdrop-blur-md rounded-2xl p-3.5 shadow-2xl border-2 ${borderColor} flex items-start gap-3 animate-in slide-in-from-top-4 duration-200 transition-all hover:scale-[1.02]`}
+            className={`pointer-events-auto bg-white/95 backdrop-blur-md rounded-2xl p-3.5 shadow-xl border-2 ${borderColor} flex items-start gap-3 animate-in slide-in-from-top-4 duration-200 hover:scale-[1.02] transition-transform`}
             role="alert"
           >
             <div className={`w-9 h-9 rounded-xl ${badgeBg} flex items-center justify-center font-bold shrink-0 shadow-sm`}>

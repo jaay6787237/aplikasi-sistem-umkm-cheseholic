@@ -65,10 +65,10 @@ export const CartModal: React.FC<CartModalProps> = ({
       const normalizedId = normalizeBranchId(selectedOutletId);
       const newOrder: DirectOrder = {
         id: generateOrderId(),
-        createdAt: `Today (${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} WIB)`,
+        createdAt: `Hari ini (${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB)`,
         outletId: normalizedId,
         outletName: selectedOutletObj.name,
-        customerName: customerName.trim() || 'Walk-in / Online Guest',
+        customerName: customerName.trim() || 'Pelanggan Online',
         customerPhone: customerPhone.trim() || '0812-0000-0000',
         deliveryMode,
         address: deliveryMode === 'delivery' ? (address.trim() || 'Bandar Lampung') : undefined,
@@ -124,10 +124,10 @@ export const CartModal: React.FC<CartModalProps> = ({
                 id="checkout-drawer-title"
                 className="font-headline font-black text-lg text-[#311309] leading-tight"
               >
-                Checkout Drawer
+                Keranjang Pesanan
               </h3>
               <p className="text-xs font-body text-[#311309]/80 font-medium tabular-nums">
-                {totals.totalQty} box selected • IDR 25K each
+                {totals.totalQty} box dipilih • Rp 25.000 / box
               </p>
             </div>
           </div>
@@ -136,7 +136,7 @@ export const CartModal: React.FC<CartModalProps> = ({
             type="button"
             onClick={handleCloseDrawer}
             className="w-9 h-9 rounded-xl bg-white/85 hover:bg-white text-[#311309] flex items-center justify-center transition-colors cursor-pointer"
-            aria-label="Close checkout drawer"
+            aria-label="Tutup keranjang pesanan"
           >
             <span className="material-symbols-outlined text-lg">close</span>
           </button>
@@ -150,13 +150,13 @@ export const CartModal: React.FC<CartModalProps> = ({
             </div>
             <div>
               <span className="font-mono-nums text-xs font-bold uppercase tracking-wider text-emerald-700">
-                Order Sent to {submittedOrder.outletName}
+                Pesanan Terkirim ke {submittedOrder.outletName}
               </span>
               <h4 className="font-headline font-black text-2xl text-[#311309] mt-1 font-mono-nums">
                 {submittedOrder.id}
               </h4>
               <p className="font-body text-sm text-[#5C4033] mt-2">
-                {submittedOrder.totalQty} box cheesecake ({formatRupiah(submittedOrder.totalPrice)}) is now live in the branch dashboard.
+                {submittedOrder.totalQty} box cheesecake ({formatRupiah(submittedOrder.totalPrice)}) kini sudah masuk ke dasbor cabang.
               </p>
             </div>
 
@@ -165,7 +165,7 @@ export const CartModal: React.FC<CartModalProps> = ({
               onClick={handleCloseDrawer}
               className="btn-press w-full py-3 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded-xl font-headline font-extrabold text-sm cursor-pointer"
             >
-              Back to Storefront
+              Kembali ke Etalase
             </button>
           </div>
         ) : (
@@ -179,24 +179,24 @@ export const CartModal: React.FC<CartModalProps> = ({
                     <span className="material-symbols-outlined text-3xl">remove_shopping_cart</span>
                   </div>
                   <p className="font-headline font-bold text-base text-[#311309]">
-                    Your bag is empty
+                    Keranjang Anda masih kosong
                   </p>
                   <p className="font-body text-xs text-[#5C4033] max-w-xs">
-                    Add any dessert box from the storefront (IDR 25K flat) to proceed with branch checkout.
+                    Tambahkan varian cheesecake favorit dari etalase (Rp 25.000/box) untuk melanjutkan pemesanan ke cabang.
                   </p>
                 </div>
               ) : (
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="font-headline font-bold text-xs uppercase tracking-wider text-[#5C4033]">
-                      Order Items ({totals.totalQty})
+                      Item Pesanan ({totals.totalQty})
                     </span>
                     <button
                       type="button"
                       onClick={clearCart}
                       className="text-xs font-semibold text-[#B91C1C] hover:underline cursor-pointer"
                     >
-                      Clear Bag
+                      Kosongkan
                     </button>
                   </div>
 
@@ -228,7 +228,7 @@ export const CartModal: React.FC<CartModalProps> = ({
                             type="button"
                             onClick={() => updateQty(item.product.id, -1)}
                             className="btn-press w-6 h-6 rounded-lg bg-[#FFF8E1] text-[#311309] flex items-center justify-center text-xs font-bold cursor-pointer"
-                            aria-label={`Decrease ${item.product.name}`}
+                            aria-label={`Kurangi ${item.product.name}`}
                           >
                             -
                           </button>
@@ -239,7 +239,7 @@ export const CartModal: React.FC<CartModalProps> = ({
                             type="button"
                             onClick={() => updateQty(item.product.id, 1)}
                             className="btn-press w-6 h-6 rounded-lg bg-[#EA580C] text-white flex items-center justify-center text-xs font-bold cursor-pointer"
-                            aria-label={`Increase ${item.product.name}`}
+                            aria-label={`Tambah ${item.product.name}`}
                           >
                             +
                           </button>
@@ -256,7 +256,7 @@ export const CartModal: React.FC<CartModalProps> = ({
                   htmlFor="checkout-branch-select"
                   className="block font-headline font-extrabold text-xs uppercase tracking-wider text-[#311309]"
                 >
-                  Select Branch (Required) *
+                  Pilih Cabang Outlet (Wajib) *
                 </label>
                 <select
                   id="checkout-branch-select"
@@ -265,7 +265,7 @@ export const CartModal: React.FC<CartModalProps> = ({
                   onChange={(e) => setSelectedOutletId(e.target.value)}
                   className="w-full bg-white text-[#311309] font-headline font-bold text-sm px-3.5 py-2.5 rounded-xl border border-[#311309]/25 focus:outline-none focus:ring-2 focus:ring-[#EA580C]"
                 >
-                  <option value="">-- Choose a branch --</option>
+                  <option value="">-- Pilih cabang outlet --</option>
                   {BRANCH_OPTIONS.map((branch) => (
                     <option key={branch.id} value={branch.id}>
                       {branch.shortName} — {branch.label}
@@ -275,12 +275,12 @@ export const CartModal: React.FC<CartModalProps> = ({
                 {!selectedOutletId ? (
                   <p className="text-xs font-medium text-[#B45309] flex items-center gap-1">
                     <span className="material-symbols-outlined text-sm">info</span>
-                    <span>Choose Kedaton, Pahoman, UIN, Korpri, or Navara to enable checkout.</span>
+                    <span>Pilih Kedaton, Pahoman, UIN, Korpri, atau Navara untuk mengaktifkan checkout.</span>
                   </p>
                 ) : (
                   <p className="text-xs font-semibold text-emerald-700 flex items-center gap-1">
                     <span className="material-symbols-outlined text-sm">check_circle</span>
-                    <span>Dispatching from {selectedOutletObj?.name}</span>
+                    <span>Diproses oleh {selectedOutletObj?.name}</span>
                   </p>
                 )}
               </div>
@@ -292,24 +292,24 @@ export const CartModal: React.FC<CartModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setDeliveryMode('takeaway')}
-                      className={`py-2 px-3 rounded-xl font-headline font-bold text-xs border transition-colors cursor-pointer ${
+                      className={`btn-press py-2 px-3 rounded-xl font-headline font-bold text-xs border cursor-pointer ${
                         deliveryMode === 'takeaway'
                           ? 'bg-[#311309] text-[#FFCC00] border-[#311309]'
                           : 'bg-white text-[#311309] border-[#311309]/15'
                       }`}
                     >
-                      Self Pickup
+                      Ambil di Outlet
                     </button>
                     <button
                       type="button"
                       onClick={() => setDeliveryMode('delivery')}
-                      className={`py-2 px-3 rounded-xl font-headline font-bold text-xs border transition-colors cursor-pointer ${
+                      className={`btn-press py-2 px-3 rounded-xl font-headline font-bold text-xs border cursor-pointer ${
                         deliveryMode === 'delivery'
                           ? 'bg-[#311309] text-[#FFCC00] border-[#311309]'
                           : 'bg-white text-[#311309] border-[#311309]/15'
                       }`}
                     >
-                      Branch Delivery
+                      Antar Kurir Cabang
                     </button>
                   </div>
 
@@ -318,14 +318,14 @@ export const CartModal: React.FC<CartModalProps> = ({
                       type="text"
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
-                      placeholder="Your name (optional)"
+                      placeholder="Nama Anda (opsional)"
                       className="w-full px-3 py-2 rounded-xl border border-[#311309]/15 text-xs focus:outline-none focus:ring-2 focus:ring-[#EA580C]"
                     />
                     <input
                       type="tel"
                       value={customerPhone}
                       onChange={(e) => setCustomerPhone(e.target.value)}
-                      placeholder="WhatsApp / phone"
+                      placeholder="No. WhatsApp / HP"
                       className="w-full px-3 py-2 rounded-xl border border-[#311309]/15 text-xs focus:outline-none focus:ring-2 focus:ring-[#EA580C]"
                     />
                   </div>
@@ -335,7 +335,7 @@ export const CartModal: React.FC<CartModalProps> = ({
                       type="text"
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
-                      placeholder="Delivery street address..."
+                      placeholder="Alamat lengkap pengantaran..."
                       className="w-full px-3 py-2 rounded-xl border border-[#311309]/15 text-xs focus:outline-none focus:ring-2 focus:ring-[#EA580C]"
                     />
                   )}
@@ -345,10 +345,10 @@ export const CartModal: React.FC<CartModalProps> = ({
                     onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
                     className="w-full px-3 py-2 rounded-xl border border-[#311309]/15 text-xs font-semibold text-[#311309] bg-white focus:outline-none focus:ring-2 focus:ring-[#EA580C]"
                   >
-                    <option value="QRIS">QRIS Instant</option>
-                    <option value="Transfer BCA">Bank Transfer BCA</option>
-                    <option value="Transfer Mandiri">Bank Transfer Mandiri</option>
-                    <option value="Tunai di Outlet">Pay at Branch Counter</option>
+                    <option value="QRIS">QRIS Instan</option>
+                    <option value="Transfer BCA">Transfer Bank BCA</option>
+                    <option value="Transfer Mandiri">Transfer Bank Mandiri</option>
+                    <option value="Tunai di Outlet">Bayar Tunai di Outlet</option>
                   </select>
                 </div>
               )}
@@ -380,12 +380,12 @@ export const CartModal: React.FC<CartModalProps> = ({
                 </span>
                 <span>
                   {totals.totalQty === 0
-                    ? 'Add Items First'
+                    ? 'Pilih Menu Dahulu'
                     : !selectedOutletId
-                    ? 'Select a Branch to Checkout'
+                    ? 'Pilih Cabang untuk Checkout'
                     : isSubmitting
-                    ? 'Placing Order...'
-                    : `Checkout • ${selectedOutletObj?.name.replace('Outlet ', '')}`}
+                    ? 'Mengirim Pesanan...'
+                    : `Pesan Sekarang • ${selectedOutletObj?.name.replace('Outlet ', '')}`}
                 </span>
               </button>
             </div>

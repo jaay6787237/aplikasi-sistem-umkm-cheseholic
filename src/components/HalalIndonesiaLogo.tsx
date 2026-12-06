@@ -8,7 +8,7 @@ export const HalalIndonesiaLogo: React.FC<HalalIndonesiaLogoProps> = ({ classNam
   return (
     <div
       className={`inline-flex items-center gap-3 bg-white text-[#311309] px-4 py-2.5 rounded-xl border border-[#FFCC00]/50 shadow-sm ${className}`}
-      aria-label="Halal Indonesia Certified ID18110036353041225"
+      aria-label="Bersertifikat Halal Indonesia ID18110036353041225"
     >
       {/* Clean SVG Halal Indonesia Emblem (BPJPH Gunungan Motif) */}
       <svg
@@ -19,7 +19,7 @@ export const HalalIndonesiaLogo: React.FC<HalalIndonesiaLogoProps> = ({ classNam
         xmlns="http://www.w3.org/2000/svg"
         className="shrink-0"
         role="img"
-        aria-label="Halal Indonesia Logo"
+        aria-label="Logo Halal Indonesia"
       >
         {/* Outer Gunungan Arch */}
         <path
@@ -68,7 +68,7 @@ export const HalalIndonesiaLogo: React.FC<HalalIndonesiaLogoProps> = ({ classNam
           ID18110036353041225
         </span>
         <span className="text-[10px] text-[#5C4033] font-medium">
-          MUI &amp; BPJPH RI Certified
+          Bersertifikat MUI &amp; BPJPH RI
         </span>
       </div>
     </div>

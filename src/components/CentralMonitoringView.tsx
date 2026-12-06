@@ -58,13 +58,13 @@ export const CentralMonitoringView: React.FC<CentralMonitoringViewProps> = ({
             Monitoring Terpusat Seluruh Cabang
           </h1>
           <p className="font-body text-xs sm:text-sm text-gray-300 mt-1 max-w-2xl">
-            Pantauan real-time inventaris 5 cabang outlet, kapasitas produksi dapur pusat, dan status pengiriman driver online (Read-Only khusus Admin Pusat).
+            Pantauan langsung inventaris 5 cabang outlet, kapasitas produksi dapur pusat, dan status pengiriman driver online (Hanya Lihat khusus Admin Pusat).
           </p>
         </div>
 
         <div className="flex items-center gap-2 bg-white/10 px-4 py-2.5 rounded-2xl border border-white/20">
           <span className="w-3 h-3 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="font-headline font-bold text-xs text-white">Live Sync Active</span>
+          <span className="font-headline font-bold text-xs text-white">Sinkronisasi Aktif</span>
         </div>
       </div>
 
@@ -78,7 +78,7 @@ export const CentralMonitoringView: React.FC<CentralMonitoringViewProps> = ({
             <span className="font-headline font-black text-3xl text-[#311309] tabular-nums">
               {totalBrandBoxes}
             </span>
-            <span className="text-xs text-[#5C4033] font-medium">boxes in stock</span>
+            <span className="text-xs text-[#5C4033] font-medium">box tersedia</span>
           </div>
         </div>
 
@@ -128,7 +128,7 @@ export const CentralMonitoringView: React.FC<CentralMonitoringViewProps> = ({
               Status Logistik &amp; Pengiriman Dapur Pusat
             </h2>
             <p className="font-body text-xs text-[#5C4033]">
-              Pemantauan pengiriman batch produksi aktif dari Central Kitchen ke seluruh outlet
+              Pemantauan pengiriman batch produksi aktif dari Dapur Pusat ke seluruh outlet
             </p>
           </div>
           <span className="font-mono-nums text-xs font-bold px-3 py-1 rounded-lg bg-[#FFF8E1] text-[#311309]">

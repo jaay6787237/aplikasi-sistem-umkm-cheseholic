@@ -96,7 +96,7 @@ export function OutletTerminal({
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#FFC700] text-[#311309] rounded-full text-xs font-bold font-headline mb-2 shadow-sm">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-ping" />
-              <span>Outlet Live Terminal</span>
+              <span>Terminal Langsung Outlet</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold font-headline text-white flex items-center gap-2">
               <span>{currentOutlet.name}</span>
@@ -247,6 +247,7 @@ export function OutletTerminal({
             </div>
           </div>
           <button
+            type="button"
             onClick={() => {
               setActiveTab('Baru');
               if (newOrders[0]) setActiveAlertOrder(newOrders[0]);
@@ -269,6 +270,7 @@ export function OutletTerminal({
         ].map((tab) => (
           <button
             key={tab.id}
+            type="button"
             onClick={() => setActiveTab(tab.id as typeof activeTab)}
             className={`py-2 px-4 rounded-2xl font-headline font-bold text-xs shrink-0 flex items-center gap-2 transition-all cursor-pointer ${
               activeTab === tab.id
@@ -333,7 +335,7 @@ export function OutletTerminal({
                         : 'bg-purple-100 text-purple-800'
                     }`}
                   >
-                    {order.deliveryMode === 'delivery' ? '🛵 DELIVERY' : '🛍️ TAKEAWAY'}
+                    {order.deliveryMode === 'delivery' ? '🛵 ANTAR KURIR' : '🛍️ AMBIL SENDIRI'}
                   </span>
                   <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800">
                     💳 {order.paymentMethod}
@@ -497,7 +499,9 @@ export function OutletTerminal({
             <div className="p-3 bg-rose-50 rounded-2xl border border-rose-200 text-xs text-rose-900 space-y-1 text-left">
               <div className="flex justify-between font-bold">
                 <span>Metode:</span>
-                <span className="uppercase">{activeAlertOrder.deliveryMode}</span>
+                <span className="uppercase">
+                  {activeAlertOrder.deliveryMode === 'delivery' ? 'Antar Kurir' : 'Ambil di Outlet'}
+                </span>
               </div>
               <div className="flex justify-between font-bold">
                 <span>Pembayaran:</span>

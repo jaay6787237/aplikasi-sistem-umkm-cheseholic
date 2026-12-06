@@ -70,7 +70,7 @@ export function DirectOrderScreen({
       const sampleRec = DOMISILI_AREAS[0]; // Kedaton
       setSelectedAreaId(sampleRec.id);
       setSelectedOutletId(sampleRec.nearestOutletId);
-      setGpsMessage(`📍 GPS Terdeteksi: Area ${sampleRec.name}! Outlet terdekat (${sampleRec.nearestOutletName}) telah dipilih otomatis.`);
+      setGpsMessage(`Lokasi terdeteksi di area ${sampleRec.name}. Cabang terdekat (${sampleRec.nearestOutletName}) telah dipilih otomatis.`);
     }, 1200);
   };
 
@@ -131,36 +131,36 @@ export function DirectOrderScreen({
   };
 
   return (
-    <div className="pb-28 max-w-4xl mx-auto px-4 sm:px-6 pt-4 animate-in fade-in duration-300">
-      {/* Banner Order Direct Header */}
-      <div className="bg-gradient-to-br from-[#FFC700] via-[#FFD700] to-[#FFA800] text-[#311309] p-5 sm:p-7 rounded-3xl shadow-lg mb-6 relative overflow-hidden border border-[#FFC700]/50">
-        <div className="absolute top-0 right-0 -mt-6 -mr-6 w-32 h-32 bg-white/20 rounded-full blur-xl pointer-events-none" />
+    <div className="pb-28 max-w-5xl mx-auto px-4 sm:px-6 pt-6 animate-in fade-in duration-300">
+      {/* Order Header */}
+      <div className="bg-gradient-to-r from-[#FFC700] via-[#FFCC00] to-[#FFA800] text-[#311309] p-6 sm:p-8 rounded-3xl shadow-lg border border-white/40 mb-8 relative overflow-hidden">
+        <div className="absolute -right-8 -top-8 w-40 h-40 rounded-full bg-white/15 blur-xl pointer-events-none" />
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 relative z-10">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#311309] text-[#FFC700] rounded-full text-xs font-bold font-headline mb-2 shadow-sm">
-              <span className="material-symbols-outlined text-sm">bolt</span>
-              Direct Order Website - Tanpa WA
-            </div>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#311309] text-[#FFC700] rounded-full text-xs font-headline font-bold mb-2">
+              <span className="material-symbols-outlined text-xs">bolt</span>
+              <span>Pesan Langsung di Website - Tanpa WA</span>
+            </span>
             <h1 className="text-mask-wrap text-2xl sm:text-3xl font-extrabold font-headline tracking-tight text-[#311309]">
-              <span className="text-mask-reveal">Pesan Cheesecake On-Site Direct</span>
+              <span className="text-mask-reveal">Pesan Cheesecake Langsung di Website</span>
             </h1>
-            <p className="text-xs sm:text-sm font-body text-[#311309]/80 mt-1 max-w-xl">
-              Pilih wilayah domisili Anda untuk mendapatkan rekomendasi outlet terdekat otomatis agar ongkir lebih hemat &amp; pasokan fresh!
+            <p className="text-xs sm:text-sm font-medium text-[#311309]/85 mt-1 max-w-xl">
+              Pilih wilayah domisili Anda untuk mendapatkan rekomendasi outlet terdekat otomatis agar ongkir lebih hemat &amp; pasokan segar!
             </p>
           </div>
-          <div className="flex flex-col items-end shrink-0">
+          <div className="flex flex-col sm:items-end shrink-0">
             <span className="text-xs font-bold uppercase tracking-wider text-[#311309]/70">Semua Varian Box</span>
-            <span className="text-2xl font-black font-headline text-[#311309]">IDR 25K</span>
+            <span className="text-2xl font-black font-headline text-[#311309]">Rp 25rb</span>
           </div>
         </div>
       </div>
 
       <form onSubmit={handlePlaceOrder} noValidate className="space-y-6">
         {/* STEP 1: PILIH WILAYAH DOMISILI & REKOMENDASI OUTLET TERDEKAT */}
-        <section className="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-[#311309]/5 space-y-4">
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-gray-100">
-            <div className="flex items-center gap-3">
-              <span className="w-8 h-8 rounded-full bg-[#311309] text-[#FFC700] font-headline font-bold flex items-center justify-center text-sm shadow-sm">
+        <section className="bg-white rounded-3xl p-6 shadow-sm border border-[#FFC700]/30 space-y-5">
+          <div className="flex items-center justify-between gap-3 pb-3 border-b border-gray-100">
+            <div className="flex items-center gap-2.5">
+              <span className="w-7 h-7 rounded-full bg-[#311309] text-[#FFC700] font-headline font-black text-xs flex items-center justify-center shrink-0">
                 1
               </span>
               <div>
@@ -173,9 +173,9 @@ export function DirectOrderScreen({
               type="button"
               onClick={handleGpsDetect}
               disabled={gpsDetecting}
-              className="btn-press py-1.5 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-xl text-xs font-bold font-headline flex items-center gap-1 cursor-pointer shrink-0 border border-emerald-200"
+              className="btn-press py-2 px-3.5 bg-[#E7FFDB] hover:bg-[#d5fac3] text-[#059669] rounded-full text-xs font-bold font-headline flex items-center gap-1.5 cursor-pointer shrink-0 border border-[#25D366]/30 shadow-xs"
             >
-              <span className="material-symbols-outlined text-sm text-emerald-600">my_location</span>
+              <span className="material-symbols-outlined text-base">my_location</span>
               <span>{gpsDetecting ? 'Mendeteksi...' : 'Cari via GPS'}</span>
             </button>
           </div>
@@ -184,15 +184,15 @@ export function DirectOrderScreen({
           {gpsDetecting ? (
             <div
               aria-busy="true"
-              className="p-3.5 rounded-2xl border border-emerald-200 bg-emerald-50/40 space-y-2"
+              className="p-3.5 rounded-xl border border-[#311309]/10 bg-[#FAF8F3] space-y-2"
             >
               <div className="h-3.5 w-2/3 rounded-md skeleton-shimmer" />
               <div className="h-3 w-1/2 rounded-md skeleton-shimmer" />
             </div>
           ) : (
             gpsMessage && (
-              <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold flex items-center gap-2 page-transition-enter">
-                <span className="material-symbols-outlined text-lg text-emerald-600">check_circle</span>
+              <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-medium flex items-center gap-2 page-transition-enter">
+                <span className="material-symbols-outlined text-base text-emerald-700">check_circle</span>
                 <span>{gpsMessage}</span>
               </div>
             )
@@ -232,19 +232,21 @@ export function DirectOrderScreen({
             </div>
           </div>
 
-          {/* Display Auto Recommendation Box */}
-          <div className="p-4 rounded-2xl bg-[#FFFDF0] border-2 border-[#FFC700] space-y-2">
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white font-headline text-[10px] font-extrabold uppercase">
-                ⭐ REKOMENDASI OTOMATIS TERDEKAT ({selectedDomisili.estimatedDistanceKm})
-              </span>
+          {/* Display Auto Recommendation Summary */}
+          <div className="p-4 rounded-2xl bg-gradient-to-r from-[#FFFDF2] to-white border-2 border-[#FFC700] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-0.5 bg-[#059669] text-white text-[10px] font-bold uppercase rounded-full font-headline">
+                  ★ REKOMENDASI OTOMATIS TERDEKAT ({selectedDomisili.estimatedDistanceKm})
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm font-medium text-[#311309]">
+                Berdasarkan wilayah domisili <b>{selectedDomisili.name}</b>, cabang terdekat yang paling hemat ongkir adalah <b>{selectedDomisili.nearestOutletName}</b>!
+              </p>
+              <p className="text-[11px] text-gray-500 italic">
+                * {selectedDomisili.recommendationReason}
+              </p>
             </div>
-            <p className="text-xs text-gray-700 font-medium">
-              Berdasarkan wilayah domisili <b>{selectedDomisili.name}</b>, cabang terdekat yang paling hemat ongkir adalah <b>{selectedDomisili.nearestOutletName}</b>!
-            </p>
-            <p className="text-[11px] text-gray-500 italic">
-              * {selectedDomisili.recommendationReason}
-            </p>
           </div>
 
           {/* Cards Pilihan Cabang Outlet */}
@@ -264,37 +266,37 @@ export function DirectOrderScreen({
                     type="button"
                     key={outlet.id}
                     onClick={() => setSelectedOutletId(outlet.id)}
-                    className={`btn-press card-interactive p-3.5 rounded-2xl text-left border-2 cursor-pointer flex flex-col justify-between gap-2 relative ${
+                    className={`btn-press card-interactive p-3.5 rounded-2xl text-left border-2 cursor-pointer flex flex-col justify-between gap-2 ${
                       isSelected
-                        ? 'border-[#FFC700] bg-[#FFFDF0] shadow-md ring-2 ring-[#FFC700]/30'
-                        : 'border-gray-100 bg-gray-50/50 hover:bg-gray-50 hover:border-gray-200'
+                        ? 'border-[#FFC700] bg-[#FFFDF2] ring-2 ring-[#FFC700]/40 shadow-sm'
+                        : 'border-gray-100 bg-white hover:border-gray-200'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex flex-col">
                         <span className="font-headline font-bold text-sm text-[#311309]">{outlet.name}</span>
                         {isRecommended && (
-                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.2 rounded-md w-fit mt-0.5">
-                            ⭐ Terdekat Domisili
+                          <span className="text-[10px] font-bold text-[#059669] bg-[#E7FFDB] px-2 py-0.5 rounded-full inline-block w-max mt-0.5">
+                            ★ Terdekat Domisili
                           </span>
                         )}
                       </div>
                       {isSelected && (
-                        <span className="material-symbols-outlined text-[#311309] text-base shrink-0">check_circle</span>
+                        <span className="material-symbols-outlined text-[#311309] text-lg shrink-0">check_circle</span>
                       )}
                     </div>
 
-                    <p className="text-xs text-gray-500 line-clamp-1">{outlet.address}</p>
+                    <p className="text-[11px] text-gray-500 line-clamp-1">{outlet.address}</p>
 
                     <div className="flex items-center justify-between text-[11px] pt-1 border-t border-gray-100">
-                      <span className="text-gray-400 font-medium">Jam: {outlet.hours}</span>
+                      <span className="text-gray-500">Jam: {outlet.hours}</span>
                       <span
                         className={`font-bold px-2 py-0.5 rounded-full ${
                           totalStock > 20
-                            ? 'bg-emerald-100 text-emerald-800'
+                            ? 'bg-emerald-50 text-emerald-700'
                             : totalStock > 0
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-rose-100 text-rose-800'
+                            ? 'bg-amber-50 text-amber-700'
+                            : 'bg-rose-50 text-rose-700'
                         }`}
                       >
                         Stok: {totalStock} Box
@@ -308,20 +310,20 @@ export function DirectOrderScreen({
         </section>
 
         {/* STEP 2: Pilih Varian Cheesecake */}
-        <section className="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-[#311309]/5">
+        <section className="bg-white rounded-3xl p-6 shadow-sm border border-[#FFC700]/30">
           <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-100">
-            <div className="flex items-center gap-3">
-              <span className="w-8 h-8 rounded-full bg-[#311309] text-[#FFC700] font-headline font-bold flex items-center justify-center text-sm shadow-sm">
+            <div className="flex items-center gap-2.5">
+              <span className="w-7 h-7 rounded-full bg-[#311309] text-[#FFC700] font-headline font-black text-xs flex items-center justify-center shrink-0">
                 2
               </span>
               <div>
                 <h2 className="text-lg font-bold font-headline text-[#311309]">Pilih Varian Cheesecake</h2>
-                <p className="text-xs text-gray-500">Stok menyesuaikan outlet {selectedOutlet.name}</p>
+                <p className="text-xs text-gray-500">Stok menyesuaikan cabang {selectedOutlet.name}</p>
               </div>
             </div>
             {totals.totalQty > 0 && (
-              <span className="font-headline font-bold text-xs bg-[#FFC700] text-[#311309] px-3 py-1 rounded-full shadow-sm">
-                {totals.totalQty} Box Dipilih ({formatRupiah(totals.totalPrice)})
+              <span className="px-3 py-1 bg-[#FFC700] text-[#311309] rounded-full font-headline font-bold text-xs shadow-xs">
+                {totals.totalQty} Box ({formatRupiah(totals.totalPrice)})
               </span>
             )}
           </div>
@@ -415,9 +417,9 @@ export function DirectOrderScreen({
         </section>
 
         {/* STEP 3: Metode Pengiriman & Informasi Pemesan */}
-        <section className="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-[#311309]/5 space-y-4">
-          <div className="flex items-center gap-3 pb-3 border-b border-gray-100">
-            <span className="w-8 h-8 rounded-full bg-[#311309] text-[#FFC700] font-headline font-bold flex items-center justify-center text-sm shadow-sm">
+        <section className="bg-white rounded-3xl p-6 shadow-sm border border-[#FFC700]/30 space-y-4">
+          <div className="flex items-center gap-2.5 pb-3 border-b border-gray-100">
+            <span className="w-7 h-7 rounded-full bg-[#311309] text-[#FFC700] font-headline font-black text-xs flex items-center justify-center shrink-0">
               3
             </span>
             <div>
@@ -438,7 +440,7 @@ export function DirectOrderScreen({
               }`}
             >
               <span className="material-symbols-outlined text-base">two_wheeler</span>
-              <span>Delivery Kurir / Ojol</span>
+              <span>Antar Kurir / Ojol</span>
             </button>
 
             <button
@@ -451,7 +453,7 @@ export function DirectOrderScreen({
               }`}
             >
               <span className="material-symbols-outlined text-base">storefront</span>
-              <span>Takeaway Ambil di Outlet</span>
+              <span>Ambil Langsung di Outlet</span>
             </button>
           </div>
 
@@ -511,9 +513,9 @@ export function DirectOrderScreen({
         </section>
 
         {/* STEP 4: Metode Pembayaran */}
-        <section className="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-[#311309]/5 space-y-4">
-          <div className="flex items-center gap-3 pb-3 border-b border-gray-100">
-            <span className="w-8 h-8 rounded-full bg-[#311309] text-[#FFC700] font-headline font-bold flex items-center justify-center text-sm shadow-sm">
+        <section className="bg-white rounded-3xl p-6 shadow-sm border border-[#FFC700]/30 space-y-4">
+          <div className="flex items-center gap-2.5 pb-3 border-b border-gray-100">
+            <span className="w-7 h-7 rounded-full bg-[#311309] text-[#FFC700] font-headline font-black text-xs flex items-center justify-center shrink-0">
               4
             </span>
             <div>
@@ -524,9 +526,9 @@ export function DirectOrderScreen({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {[
-              { id: 'QRIS', title: 'QRIS All Payment', badge: 'Verifikasi Instant', icon: 'qr_code_2' },
+              { id: 'QRIS', title: 'QRIS Semua Pembayaran', badge: 'Instan', icon: 'qr_code_2' },
               { id: 'Transfer BCA', title: 'Transfer BCA', badge: 'Rekening Resmi', icon: 'account_balance' },
-              { id: 'Tunai di Outlet', title: 'Tunai / Cash', badge: 'Bayar saat Ambil', icon: 'payments' },
+              { id: 'Tunai di Outlet', title: 'Bayar Tunai di Outlet', badge: 'Bayar di Kasir', icon: 'payments' },
             ].map((pm) => (
               <button
                 type="button"
@@ -534,13 +536,13 @@ export function DirectOrderScreen({
                 onClick={() => setPaymentMethod(pm.id as PaymentMethod)}
                 className={`p-3.5 rounded-2xl text-left border-2 transition-all cursor-pointer flex flex-col justify-between gap-1.5 ${
                   paymentMethod === pm.id
-                    ? 'border-[#FFC700] bg-[#FFFDF0] shadow-sm ring-2 ring-[#FFC700]/30'
-                    : 'border-gray-100 bg-gray-50/50 hover:bg-gray-50'
+                    ? 'border-[#311309] bg-[#FFFDF2] shadow-sm'
+                    : 'border-gray-100 bg-gray-50 hover:bg-gray-100'
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <span className="material-symbols-outlined text-xl text-[#311309]">{pm.icon}</span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#311309] text-[#FFC700]">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FFC700] text-[#311309]">
                     {pm.badge}
                   </span>
                 </div>
@@ -549,10 +551,10 @@ export function DirectOrderScreen({
             ))}
           </div>
 
-          {/* Payment Detail Details Box */}
+          {/* Payment Detail Box */}
           {paymentMethod === 'QRIS' && (
-            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row items-center gap-4">
-              <div className="bg-white p-2 rounded-xl shadow-xs border border-emerald-200 shrink-0">
+            <div className="p-4 rounded-2xl bg-[#FFFDF5] border border-[#FFC700] flex flex-col sm:flex-row items-center gap-4">
+              <div className="bg-white p-2 rounded-xl border border-gray-200 shadow-xs shrink-0">
                 <img
                   src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=CHEESEHOLIC_BDL_OFFICIAL_QRIS"
                   alt="QRIS Cheeseholic"
@@ -560,13 +562,13 @@ export function DirectOrderScreen({
                 />
               </div>
               <div className="space-y-1 text-center sm:text-left">
-                <span className="text-xs font-bold text-emerald-800 bg-emerald-200/60 px-2.5 py-0.5 rounded-full">
-                  NMID: ID1020039281729 - CHEESEHOLIC BDL
+                <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 inline-block">
+                  NMID: ID1020039281729 • CHEESEHOLIC BDL
                 </span>
-                <p className="text-xs text-emerald-900 font-medium">
-                  Scan QRIS menggunakan GoPay, OVO, DANA, ShopeePay, BCA Mobile, atau Aplikasi Bank Manapun.
+                <p className="text-xs text-gray-600">
+                  Pindai QRIS menggunakan GoPay, OVO, DANA, ShopeePay, BCA Mobile, atau aplikasi bank lainnya.
                 </p>
-                <p className="text-xs font-extrabold text-[#311309] pt-1">
+                <p className="text-[11px] font-bold text-[#311309]">
                   Total Tagihan: {formatRupiah(totals.totalPrice)}
                 </p>
               </div>
@@ -615,7 +617,7 @@ export function DirectOrderScreen({
                 Ringkasan Pesanan Website
               </span>
               <p className="text-sm font-bold font-headline text-white mt-0.5">
-                Target: {selectedOutlet.name} • ({totals.totalQty} Box)
+                Tujuan: {selectedOutlet.name} • ({totals.totalQty} Box)
               </p>
             </div>
             <div className="text-right">
@@ -637,18 +639,18 @@ export function DirectOrderScreen({
 
       {/* Success Order Confirmation Modal */}
       {createdOrder && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-[#FFC700] relative max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border-2 border-[#FFC700] relative max-h-[90vh] overflow-y-auto">
             <div className="text-center space-y-2">
-              <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto text-3xl font-extrabold animate-bounce">
-                ✓
+              <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-sm animate-bounce">
+                <span className="material-symbols-outlined text-4xl">check_circle</span>
               </div>
-              <span className="inline-block px-3 py-1 bg-[#311309] text-[#FFC700] text-xs font-bold rounded-full font-headline">
-                PESANAN BERHASIL TERKIRIM!
+              <span className="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold font-headline">
+                Pesanan Berhasil Terkirim!
               </span>
               <h2 className="text-2xl font-extrabold font-headline text-[#311309]">{createdOrder.id}</h2>
-              <p className="text-xs text-gray-600">
-                Pesanan Anda telah diteruskan secara realtime ke terminal outlet <b>{createdOrder.outletName}</b>.
+              <p className="text-xs text-gray-500">
+                Pesanan Anda telah diteruskan secara langsung ke terminal outlet <b>{createdOrder.outletName}</b>!
               </p>
             </div>
 
@@ -663,7 +665,9 @@ export function DirectOrderScreen({
               </div>
               <div className="flex justify-between text-gray-600">
                 <span>Metode:</span>
-                <span className="font-bold text-[#311309] uppercase">{createdOrder.deliveryMode}</span>
+                <span className="font-bold text-[#311309] uppercase">
+                  {createdOrder.deliveryMode === 'delivery' ? 'Antar Kurir' : 'Ambil di Outlet'}
+                </span>
               </div>
               <div className="flex justify-between text-gray-600">
                 <span>Pembayaran:</span>

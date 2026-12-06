@@ -139,7 +139,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                   onClick={handleLogoutClick}
                   className="py-1.5 px-3 bg-rose-100 hover:bg-rose-200 text-rose-800 font-headline font-bold rounded-xl text-xs cursor-pointer transition-colors"
                 >
-                  Logout
+                  Keluar
                 </button>
               </div>
             </div>

@@ -183,7 +183,7 @@ export const KitchenProduction: React.FC<KitchenProductionProps> = ({
   }> = [
     {
       key: 'todo',
-      title: 'To Do',
+      title: 'Antrean Baru',
       subtitle: 'Pesanan Baru Masuk',
       accentClass: 'border-[#EA580C]',
       headerBg: 'bg-[#FFF3E0] text-[#311309]',
@@ -191,16 +191,16 @@ export const KitchenProduction: React.FC<KitchenProductionProps> = ({
     },
     {
       key: 'cooking',
-      title: 'Cooking',
-      subtitle: 'Sedang Disiapkan / Packing',
+      title: 'Sedang Diproses',
+      subtitle: 'Sedang Disiapkan / Dikemas',
       accentClass: 'border-[#FFCC00]',
       headerBg: 'bg-[#FFCC00] text-[#311309]',
       items: kdsColumns.cooking,
     },
     {
       key: 'done',
-      title: 'Done',
-      subtitle: 'Selesai & BOM Auto-Deducted',
+      title: 'Selesai',
+      subtitle: 'Selesai & Stok Terpotong Otomatis',
       accentClass: 'border-emerald-600',
       headerBg: 'bg-emerald-600 text-white',
       items: kdsColumns.done,
@@ -219,22 +219,22 @@ export const KitchenProduction: React.FC<KitchenProductionProps> = ({
                 className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#311309] text-[#FFCC00] font-headline font-bold text-[10px] uppercase tracking-wider"
               >
                 <span className="material-symbols-outlined text-xs">visibility</span>
-                Mode Monitoring Pusat Produksi • Read-Only
+                Mode Monitoring Pusat Produksi • Hanya Lihat
               </span>
             )}
             <span className="font-headline font-bold text-xs uppercase tracking-widest text-[#EA580C]">
-              Kitchen Display System (KDS) • {activeOutlet.name}
+              Layar Produksi Dapur (KDS) • {activeOutlet.name}
             </span>
           </div>
           <h1 className="font-headline font-black text-2xl sm:text-3xl text-[#311309] tracking-tight mt-0.5">
             {readOnlyMonitoring
               ? 'Monitoring Pusat Produksi & Antrian KDS'
-              : 'Kitchen & Staff Order Execution'}
+              : 'Eksekusi Produksi Dapur & Pesanan'}
           </h1>
           <p className="font-body text-xs sm:text-sm text-[#5C4033] mt-1 max-w-xl">
             {readOnlyMonitoring
-              ? `Pantau progres produksi dan sinkronisasi pasokan dari Dapur Utama ke cabang ${activeOutlet.name.replace('Outlet ', '')} dalam mode Read-Only.`
-              : `Tarik tiket ke kolom Done atau klik Pesanan Selesai untuk menyelesaikan pesanan cabang ${activeOutlet.name.replace('Outlet ', '')} dan memotong stok otomatis sesuai Bill of Materials.`}
+              ? `Pantau progres produksi dan sinkronisasi pasokan dari Dapur Utama ke cabang ${activeOutlet.name.replace('Outlet ', '')} dalam mode Hanya Lihat.`
+              : `Tarik tiket ke kolom Selesai atau klik Pesanan Selesai untuk menyelesaikan pesanan cabang ${activeOutlet.name.replace('Outlet ', '')} dan memotong stok otomatis sesuai resep & bahan baku.`}
           </p>
         </div>
 
@@ -242,10 +242,10 @@ export const KitchenProduction: React.FC<KitchenProductionProps> = ({
           <button
             type="button"
             onClick={onGoToDashboard}
-            className="px-4 py-2.5 bg-[#FFF8E1] hover:bg-[#FFCC00]/50 text-[#311309] rounded-xl font-headline font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer border border-[#311309]/10"
+            className="btn-press px-4 py-2.5 bg-[#FFF8E1] hover:bg-[#FFCC00]/50 text-[#311309] rounded-xl font-headline font-bold text-xs flex items-center gap-1.5 cursor-pointer border border-[#311309]/10"
           >
             <span className="material-symbols-outlined text-base">dashboard</span>
-            <span>Outlet Admin</span>
+            <span>Admin Outlet</span>
           </button>
         </div>
       </div>
@@ -265,7 +265,7 @@ export const KitchenProduction: React.FC<KitchenProductionProps> = ({
       {/* HIGH-CONTRAST KANBAN BOARD (TO DO, COOKING, DONE) */}
       <section
         data-testid="kds-kanban-board"
-        aria-label="Kitchen Display System Kanban Board"
+        aria-label="Papan Antrean Produksi Dapur"
         className="grid grid-cols-1 lg:grid-cols-3 gap-4"
       >
         {columns.map((col) => (
@@ -343,7 +343,7 @@ export const KitchenProduction: React.FC<KitchenProductionProps> = ({
                       <p className="font-headline font-bold text-xs text-[#311309]">
                         {order.customerName} •{' '}
                         <span className="text-[#EA580C]">
-                          {order.deliveryMode === 'delivery' ? 'Delivery' : 'Pickup'}
+                          {order.deliveryMode === 'delivery' ? 'Antar Kurir' : 'Ambil Sendiri'}
                         </span>
                       </p>
                       <ul className="mt-1.5 space-y-1">
@@ -412,7 +412,7 @@ export const KitchenProduction: React.FC<KitchenProductionProps> = ({
                           {col.key === 'done' && (
                             <div className="w-full py-1.5 px-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-headline font-bold text-[11px] flex items-center justify-center gap-1">
                               <span className="material-symbols-outlined text-sm">inventory_2</span>
-                              <span>BOM Stock Deducted</span>
+                              <span>Stok Terpotong Otomatis</span>
                             </div>
                           )}
                         </>
@@ -516,10 +516,10 @@ export const KitchenProduction: React.FC<KitchenProductionProps> = ({
               <span className="material-symbols-outlined text-2xl">visibility</span>
             </div>
             <h2 className="font-headline font-black text-lg text-[#311309]">
-              Akses Monitoring Pusat Produksi (Read-Only)
+              Akses Monitoring Pusat Produksi (Hanya Lihat)
             </h2>
             <p className="font-body text-xs sm:text-sm text-[#5C4033] leading-relaxed">
-              Staf Pusat hanya berwenang memantau aktivitas produksi dan progres pengiriman batch ke cabang. Penjadwalan kirim stok baru (<strong className="text-[#311309]">Kirim Batch Produksi</strong>) serta pembaruan status tiket KDS hanya dapat dilakukan oleh akun <strong className="text-[#311309]">Central Kitchen (dapur.pusat)</strong>.
+              Staf Pusat hanya berwenang memantau aktivitas produksi dan progres pengiriman batch ke cabang. Penjadwalan kirim stok baru (<strong className="text-[#311309]">Kirim Batch Produksi</strong>) serta pembaruan status tiket KDS hanya dapat dilakukan oleh akun <strong className="text-[#311309]">Dapur Pusat (dapur.pusat)</strong>.
             </p>
           </div>
         ) : (

@@ -123,8 +123,8 @@ export default function App() {
         if (shouldNotifyStaffArrival(activeSession, log.targetOutletId, matchesBranch)) {
           sounds.playSuccess();
           addToast(
-            `📦 Stok Baru Sudah Sampai! (${log.id})`,
-            `+${log.quantity} Box ${log.productName} telah tiba di ${log.targetOutletName} via ${log.courierName} & stok otomatis bertambah.`,
+            `📦 Stok Baru Tiba (${log.id})`,
+            `+${log.quantity} Box ${log.productName} telah tiba di ${log.targetOutletName} via ${log.courierName} dan stok otomatis bertambah.`,
             'success'
           );
         }
@@ -156,7 +156,7 @@ export default function App() {
           if (newestOrder && currentSession?.outletId && matchesBranch(currentSession.outletId, newestOrder.outletId)) {
             sounds.playOrderChime();
             addToast(
-              `🔔 Pesanan Baru Masuk! (${newestOrder.id})`,
+              `🔔 Pesanan Baru Masuk (${newestOrder.id})`,
               `${newestOrder.customerName} memesan ${newestOrder.totalQty} box cheesecake di ${newestOrder.outletName}`,
               'order'
             );
@@ -336,7 +336,7 @@ export default function App() {
     }
 
     addToast(
-      'Pengiriman Dapur Dicatat',
+      '🛵 Pengiriman Dapur Dicatat',
       `+${newLog.quantity} Box ${newLog.productName} dikirim via ${newLog.courierName} ke ${newLog.targetOutletName}`,
       'order'
     );
@@ -381,13 +381,13 @@ export default function App() {
 
     if (newStatus === 'Selesai & Diterima' && targetUpdatedLog) {
       addToast(
-        `📦 Stok Baru Tiba di ${targetUpdatedLog.targetOutletName}!`,
-        `+${targetUpdatedLog.quantity} Box ${targetUpdatedLog.productName} sudah sampai & ditambahkan ke stok cabang.`,
+        `📦 Stok Tiba di ${targetUpdatedLog.targetOutletName}`,
+        `+${targetUpdatedLog.quantity} Box ${targetUpdatedLog.productName} telah diterima dan ditambahkan ke stok cabang.`,
         'success'
       );
     } else if (newStatus === 'Tiba di Outlet' && targetUpdatedLog) {
       addToast(
-        `🛵 Driver Online Tiba di ${targetUpdatedLog.targetOutletName}`,
+        `🛵 Driver Tiba di ${targetUpdatedLog.targetOutletName}`,
         `${targetUpdatedLog.courierName} membawa +${targetUpdatedLog.quantity} Box ${targetUpdatedLog.productName}. Silakan konfirmasi terima barang.`,
         'info'
       );
@@ -555,7 +555,7 @@ export default function App() {
                 void logoutStaffAccount();
                 setCurrentSession(null);
                 setActiveTab('menu');
-                addToast('Logout', 'Anda telah keluar dari akun staf.', 'info');
+                addToast('Keluar', 'Anda telah keluar dari akun staf.', 'info');
               }}
               openLoginModal={() => setIsLoginModalOpen(true)}
               orders={orders}
@@ -604,7 +604,7 @@ export default function App() {
           setCurrentSession(null);
           setActiveTab('menu');
           setIsLoginModalOpen(false);
-          addToast('Logout', 'Anda telah keluar dari sesi.', 'info');
+          addToast('Keluar', 'Anda telah keluar dari sesi.', 'info');
         }}
         onNavigateToTab={(tab) => {
           const nextTab = mapPostLoginTab(tab);

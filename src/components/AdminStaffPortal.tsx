@@ -103,16 +103,16 @@ export function AdminStaffPortal({
         {/* LEFT SIDEBAR — STRICTLY NO RED NOTIFICATION DOTS */}
         <aside
           data-testid="admin-sidebar"
-          aria-label="Branch Sidebar"
+          aria-label="Bilah Sisi Cabang"
           className="no-print w-full lg:w-64 shrink-0 bg-white rounded-2xl border border-[#311309]/10 shadow-xs p-4 space-y-6 lg:sticky lg:top-22"
         >
           {/* Active Role Header */}
           <div className="pb-4 border-b border-[#311309]/10">
             <span className="font-headline font-bold text-[10px] uppercase tracking-widest text-[#EA580C]">
-              {isAdminPusat ? 'Admin Pusat & Manajemen' : 'Cheeseholic Admin'}
+              {isAdminPusat ? 'Admin Pusat & Manajemen' : 'Admin Cheeseholic'}
             </span>
             <h2 className="font-headline font-black text-base text-[#311309] mt-0.5 truncate">
-              {currentSession ? currentSession.name : 'Branch Operations'}
+              {currentSession ? currentSession.name : 'Operasional Cabang'}
             </h2>
             {currentSession && (
               <p className="font-mono-nums text-xs text-[#5C4033] mt-0.5">
@@ -125,7 +125,7 @@ export function AdminStaffPortal({
           {!isOutletStaff && (
             <div className="space-y-2">
               <span className="block font-headline font-extrabold text-[11px] uppercase tracking-wider text-[#5C4033] px-2">
-                Select Branch
+                Pilih Cabang
               </span>
               <nav className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1.5">
                 {availableBranches.map((branch) => {
@@ -165,7 +165,7 @@ export function AdminStaffPortal({
           {!isOutletStaff && (
             <div className="space-y-1.5 pt-2 border-t border-[#311309]/10">
               <span className="block font-headline font-extrabold text-[11px] uppercase tracking-wider text-[#5C4033] px-2">
-                Operations
+                Operasional
               </span>
 
               {/* ADMIN PUSAT EXCLUSIVE: MONITORING TERPUSAT & LAPORAN BULANAN */}
@@ -210,7 +210,7 @@ export function AdminStaffPortal({
                   }`}
                 >
                   <span className="material-symbols-outlined text-base">analytics</span>
-                  <span>Branch Console</span>
+                  <span>Konsol Cabang</span>
                 </button>
               )}
 
@@ -224,7 +224,7 @@ export function AdminStaffPortal({
                 }`}
               >
                 <span className="material-symbols-outlined text-base">soup_kitchen</span>
-                <span>Kitchen Dispatch</span>
+                <span>Dapur &amp; Pengiriman</span>
               </button>
 
               <button
@@ -237,7 +237,7 @@ export function AdminStaffPortal({
                 }`}
               >
                 <span className="material-symbols-outlined text-base">manage_accounts</span>
-                <span>Staff Accounts</span>
+                <span>Akun Staf</span>
               </button>
             </div>
           )}
@@ -262,10 +262,10 @@ export function AdminStaffPortal({
                 </span>
                 <span>
                   {syncStatus === 'connected'
-                    ? 'Live Sync: Connected'
+                    ? 'Sinkronisasi: Terhubung'
                     : syncStatus === 'syncing'
-                    ? 'Syncing...'
-                    : 'Offline Cache'}
+                    ? 'Menyinkronkan...'
+                    : 'Cache Luring'}
                 </span>
               </button>
             )}
@@ -276,7 +276,7 @@ export function AdminStaffPortal({
               className="w-full py-2 px-3 rounded-xl bg-[#FFF8E1] hover:bg-[#FFCC00]/50 text-[#311309] font-headline font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
               <span className="material-symbols-outlined text-sm">swap_horiz</span>
-              <span>Switch Account</span>
+              <span>Ganti Akun</span>
             </button>
           </div>
         </aside>

@@ -30,14 +30,14 @@ export const Header: React.FC<HeaderProps> = ({
   openLoginModal,
   currentUser,
 }) => {
-  const [audioActive, setAudioActive] = useState(sounds.isEnabled());
+  const [isMuted, setIsMuted] = useState<boolean>(!sounds.isEnabled());
   const isStaffLoggedIn = canViewAdminDashboard(currentUser);
 
-  const toggleSound = () => {
-    const next = !audioActive;
-    sounds.setSoundEnabled(next);
-    setAudioActive(next);
-    if (next) sounds.playPop();
+  const toggleMute = () => {
+    const nextMuted = !isMuted;
+    sounds.setSoundEnabled(!nextMuted);
+    setIsMuted(nextMuted);
+    if (!nextMuted) sounds.playPop();
   };
 
   const handleNavClick = (tab: NavTab) => {
@@ -46,66 +46,68 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="no-print fixed top-0 w-full z-40 pt-safe bg-[#FFCC00] border-b border-[#311309]/15 shadow-xs">
+    <header className="no-print fixed top-0 w-full z-40 pt-safe bg-[#FFCC00]/95 backdrop-blur-md border-b border-[#311309]/10 shadow-xs">
       <div className="max-w-7xl mx-auto h-16 px-4 sm:px-6 flex items-center justify-between gap-4">
         {/* Zone 1: Brand Wordmark */}
         <button
           type="button"
           onClick={() => handleNavClick('menu')}
-          className="flex items-center gap-2.5 text-left focus:outline-none group cursor-pointer shrink-0 whitespace-nowrap"
+          className="flex items-center gap-2.5 text-left group focus:outline-none cursor-pointer shrink-0"
         >
-          <div className="w-9 h-9 rounded-xl bg-[#311309] flex items-center justify-center text-[#FFCC00] shadow-xs group-hover:scale-105 transition-transform">
-            <span className="material-symbols-outlined text-xl">cake</span>
+          <div className="w-9 h-9 rounded-xl bg-[#311309] flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+            <span className="material-symbols-outlined text-[#FFCC00] text-xl">
+              cake
+            </span>
           </div>
           <div className="flex flex-col leading-none">
-            <span className="font-headline font-extrabold text-lg sm:text-xl uppercase tracking-tight text-[#311309]">
+            <span className="font-headline font-black text-lg sm:text-xl tracking-tight text-[#311309] uppercase">
               CHEESEHOLIC
             </span>
-            <span className="font-headline text-[10px] tracking-widest uppercase text-[#311309]/75 font-bold">
-              MULTI-BRANCH DESSERT
+            <span className="text-[10px] font-bold tracking-widest uppercase text-[#311309]/80">
+              DESSERT MULTI-CABANG
             </span>
           </div>
         </button>
 
-        {/* Zone 2: Single-line Primary Navigation */}
+        {/* Zone 2: Center Navigation Capsule */}
         <nav
-          aria-label="Primary Navigation"
-          className="hidden lg:flex items-center gap-1 bg-[#311309]/10 p-1 rounded-xl shrink-0"
+          aria-label="Navigasi Utama"
+          className="hidden lg:flex items-center gap-1 bg-[#311309]/10 p-1 rounded-2xl shrink-0"
         >
           <button
             type="button"
             onClick={() => handleNavClick('menu')}
-            className={`btn-press px-3.5 py-1.5 rounded-lg font-headline font-bold text-xs whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`btn-press px-4 py-1.5 rounded-xl font-headline font-bold text-xs whitespace-nowrap cursor-pointer ${
               activeTab === 'menu'
                 ? 'bg-[#311309] text-[#FFCC00] shadow-xs'
-                : 'text-[#311309] hover:bg-white/60'
+                : 'text-[#311309] hover:bg-[#311309]/10'
             }`}
           >
-            Storefront
+            Etalase Menu
           </button>
 
           <button
             type="button"
             onClick={() => handleNavClick('order')}
-            className={`btn-press px-3.5 py-1.5 rounded-lg font-headline font-bold text-xs whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`btn-press px-4 py-1.5 rounded-xl font-headline font-bold text-xs whitespace-nowrap cursor-pointer ${
               activeTab === 'order'
                 ? 'bg-[#311309] text-[#FFCC00] shadow-xs'
-                : 'text-[#311309] hover:bg-white/60'
+                : 'text-[#311309] hover:bg-[#311309]/10'
             }`}
           >
-            Quick Order
+            Pesan Cepat
           </button>
 
           <button
             type="button"
             onClick={() => handleNavClick('cabang')}
-            className={`btn-press px-3.5 py-1.5 rounded-lg font-headline font-bold text-xs whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`btn-press px-4 py-1.5 rounded-xl font-headline font-bold text-xs whitespace-nowrap cursor-pointer ${
               activeTab === 'cabang'
                 ? 'bg-[#311309] text-[#FFCC00] shadow-xs'
-                : 'text-[#311309] hover:bg-white/60'
+                : 'text-[#311309] hover:bg-[#311309]/10'
             }`}
           >
-            5 Branches
+            5 Cabang
           </button>
 
           {isStaffLoggedIn && (
@@ -113,29 +115,28 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               data-testid="nav-admin-dashboard"
               onClick={() => handleNavClick('staff-portal')}
-              className={`btn-press px-3.5 py-1.5 rounded-lg font-headline font-bold text-xs whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5 ${
+              className={`btn-press px-4 py-1.5 rounded-xl font-headline font-bold text-xs whitespace-nowrap cursor-pointer ${
                 activeTab === 'staff-portal'
-                  ? 'bg-[#311309] text-[#FFCC00] shadow-xs'
-                  : 'bg-white text-[#311309] hover:bg-[#FFF8E1]'
+                  ? 'bg-[#EA580C] text-white shadow-xs'
+                  : 'text-[#311309] hover:bg-[#311309]/10'
               }`}
             >
-              <span className="material-symbols-outlined text-sm">dashboard</span>
-              <span>Admin Dashboard</span>
+              Dasbor Admin
             </button>
           )}
         </nav>
 
-        {/* Zone 3: Compact Utility + Orange Checkout Drawer CTA */}
+        {/* Zone 3: Sound toggle + Staff Login + Checkout CTA */}
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={toggleSound}
-            title={audioActive ? 'Mute alert audio' : 'Enable alert audio'}
-            className="btn-press hidden sm:flex w-9 h-9 rounded-xl bg-white/80 hover:bg-white text-[#311309] items-center justify-center cursor-pointer"
-            aria-label={audioActive ? 'Mute sound' : 'Enable sound'}
+            onClick={toggleMute}
+            aria-label={isMuted ? 'Nyalakan suara' : 'Bisukan suara'}
+            title={isMuted ? 'Suara dimatikan' : 'Suara aktif'}
+            className="hidden sm:flex w-9 h-9 rounded-xl bg-white/80 hover:bg-white text-[#311309] items-center justify-center border border-[#311309]/15 transition-colors cursor-pointer"
           >
             <span className="material-symbols-outlined text-lg">
-              {audioActive ? 'volume_up' : 'volume_off'}
+              {isMuted ? 'volume_off' : 'volume_up'}
             </span>
           </button>
 
@@ -146,12 +147,12 @@ export const Header: React.FC<HeaderProps> = ({
               sounds.playPop();
               openLoginModal();
             }}
-            className="btn-press hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/85 hover:bg-white text-[#311309] font-headline font-bold text-xs whitespace-nowrap shrink-0 cursor-pointer"
+            className="btn-press hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-[#FFFDF5] text-[#311309] font-headline font-bold text-xs border border-[#311309]/15 shadow-xs cursor-pointer whitespace-nowrap shrink-0"
           >
             <span className="material-symbols-outlined text-base">
               {currentUser ? 'verified_user' : 'person'}
             </span>
-            <span>{currentUser ? currentUser.name.split(' ')[0] : 'Staff Login'}</span>
+            <span>{currentUser ? currentUser.name.split(' ')[0] : 'Login Staf'}</span>
           </button>
 
           <button
@@ -161,12 +162,12 @@ export const Header: React.FC<HeaderProps> = ({
               openCartModal();
             }}
             data-testid="open-checkout-drawer"
-            className="btn-press inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white font-headline font-bold text-xs sm:text-sm shadow-sm cursor-pointer whitespace-nowrap shrink-0"
-            aria-label={`Open checkout drawer (${cartCount} items)`}
+            className="btn-press inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white font-headline font-extrabold text-xs sm:text-sm shadow-sm cursor-pointer whitespace-nowrap shrink-0"
+            aria-label={`Buka keranjang pesanan (${cartCount} item)`}
           >
-            <span className="material-symbols-outlined text-lg">shopping_bag</span>
-            <span>Checkout</span>
-            <span className="font-mono-nums bg-[#311309] text-[#FFCC00] px-1.5 py-0.5 rounded-md text-xs font-extrabold leading-none">
+            <span className="material-symbols-outlined text-base">shopping_bag</span>
+            <span>Keranjang</span>
+            <span className="px-1.5 py-0.5 rounded-full bg-[#311309] text-[#FFCC00] font-mono-nums text-[11px] font-black leading-none">
               {cartCount}
             </span>
           </button>

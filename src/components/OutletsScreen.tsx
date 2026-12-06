@@ -42,7 +42,7 @@ export const OutletsScreen: React.FC<OutletsScreenProps> = ({
             </span>
           </h1>
           <p className="font-body text-xs sm:text-sm text-[#4F4632] mt-1">
-            Kunjungi gerai terdekat kami untuk take away langsung, pesan drive-thru, atau kirim instant via kurir/ojol.
+            Kunjungi gerai terdekat kami untuk bawa pulang langsung, pesan cepat, atau kirim instan via kurir/ojol.
           </p>
         </div>
 
@@ -82,7 +82,7 @@ export const OutletsScreen: React.FC<OutletsScreenProps> = ({
                 CHEESEHOLIC
               </h2>
               <span className="font-headline font-extrabold text-xs tracking-widest uppercase text-[#8B4F2F]">
-                FRESH AND DELICIOUS
+                SEGAR DAN LEZAT
               </span>
             </div>
 
@@ -111,7 +111,7 @@ export const OutletsScreen: React.FC<OutletsScreenProps> = ({
                 onClick={() => onSelectOutletForOrder(outlets[0].id)}
                 className="btn-press w-full py-3 bg-[#311309] text-[#FFC700] font-headline font-bold text-sm rounded-2xl shadow-md cursor-pointer"
               >
-                Pesan via WhatsApp Sekarang
+                Pesan Sekarang
               </button>
             </div>
           </div>
@@ -140,45 +140,41 @@ export const OutletsScreen: React.FC<OutletsScreenProps> = ({
                 className="card-interactive bg-white rounded-2xl p-5 shadow-sm border border-[#D2C5AB]/30 flex flex-col justify-between gap-4"
               >
                 <div>
-                  <div className="flex items-center justify-between flex-wrap gap-2 mb-2">
+                  <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-xl bg-[#8B4F2F] text-white font-headline font-bold text-sm flex items-center justify-center shrink-0">
+                      <div className="w-7 h-7 rounded-lg bg-[#311309] text-[#FFCC00] font-headline font-bold text-xs flex items-center justify-center shrink-0">
                         {outlet.number}
                       </div>
-                      <h3 className="font-headline font-bold text-base text-[#311309] uppercase">
+                      <h3 className="font-headline font-bold text-base text-[#311309]">
                         {outlet.name}
                       </h3>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2">
                       <span
-                        className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                           outlet.stockStatus === 'ready'
-                            ? 'bg-[#E7FFDB] text-[#25D366] border-[#25D366]/40'
-                            : 'bg-[#FFEDE8] text-[#964900] border-[#8B4F2F]/30'
+                            ? 'bg-[#E7FFDB] text-[#059669] border border-[#059669]/20'
+                            : 'bg-amber-50 text-amber-700 border border-amber-200'
                         }`}
                       >
                         {outlet.stockBadge}
                       </span>
-                      <span className="px-2 py-0.5 rounded-md bg-[#FFC700] text-[#311309] text-[11px] font-bold">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#FFC700] text-[#311309] font-mono-nums font-bold text-[11px]">
                         {outlet.hours}
                       </span>
                     </div>
                   </div>
 
-                  <div className="space-y-1.5 text-xs text-[#4F4632] pl-1">
-                    <p className="font-headline font-bold text-[#311309] flex items-start gap-1.5">
-                      <span className="material-symbols-outlined text-[#8B4F2F] text-sm shrink-0 mt-0.5">
-                        storefront
-                      </span>
-                      <span>{outlet.location}</span>
+                  <div className="space-y-1.5 text-xs text-[#5C4033] pl-1">
+                    <p className="font-headline font-semibold text-[#311309]">
+                      {outlet.location}
                     </p>
-                    <p className="font-body text-[#4F4632] pl-5 leading-relaxed">
+                    <p className="font-body text-[#5C4033] leading-relaxed">
                       {outlet.address}
                     </p>
-                    <p className="font-body text-xs text-[#25D366] font-bold pl-5 flex items-center gap-1">
-                      <span className="material-symbols-outlined text-xs">chat</span>
-                      <span>CS: {outlet.phoneDisplay} ({outlet.role})</span>
+                    <p className="font-body text-xs text-emerald-700 font-semibold">
+                      CS: {outlet.phoneDisplay} • {outlet.role}
                     </p>
                   </div>
                 </div>
@@ -228,7 +224,7 @@ export const OutletsScreen: React.FC<OutletsScreenProps> = ({
               onClick={() => onSelectOutletForOrder(outlets[0].id)}
               className="btn-press py-3 px-6 rounded-full bg-[#FFC700] hover:bg-[#F5BF00] text-[#311309] font-headline font-bold text-sm shadow-md cursor-pointer shrink-0"
             >
-              Order Delivery Sekarang
+              Pesan Antar Sekarang
             </button>
           </div>
         </div>

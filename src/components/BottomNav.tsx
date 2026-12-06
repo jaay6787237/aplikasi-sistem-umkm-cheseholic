@@ -24,8 +24,8 @@ export const BottomNav: React.FC<BottomNavProps> = ({
 
   return (
     <nav
-      aria-label="Mobile Navigation"
-      className="no-print lg:hidden fixed bottom-0 w-full z-40 pb-safe bg-white/95 backdrop-blur-md border-t border-[#311309]/10 shadow-[0_-2px_12px_rgba(49,19,9,0.08)]"
+      aria-label="Navigasi Seluler"
+      className="no-print lg:hidden fixed bottom-0 w-full z-40 pb-safe bg-[#FFFDF5]/95 backdrop-blur-md border-t border-[#311309]/10 shadow-[0_-2px_12px_rgba(49,19,9,0.08)]"
     >
       <div
         className={`grid ${
@@ -55,7 +55,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           }`}
         >
           <span className="material-symbols-outlined text-xl">storefront</span>
-          <span className="text-[10px] font-body">Branches</span>
+          <span className="text-[10px] font-body">Cabang</span>
         </button>
 
         <button
@@ -64,7 +64,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           className="btn-press flex flex-col items-center justify-center min-h-[44px] gap-0.5 text-[#EA580C] font-bold cursor-pointer"
         >
           <span className="material-symbols-outlined text-xl">shopping_bag</span>
-          <span className="text-[10px] font-body font-mono-nums">Bag ({cartCount})</span>
+          <span className="text-[10px] font-body font-mono-nums">Tas ({cartCount})</span>
         </button>
 
         {isStaffLoggedIn && (
@@ -91,7 +91,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             {isStaffLoggedIn ? 'verified_user' : 'person'}
           </span>
           <span className="text-[10px] font-body">
-            {isStaffLoggedIn ? 'Account' : 'Staff'}
+            {isStaffLoggedIn ? 'Akun' : 'Staf'}
           </span>
         </button>
       </div>
