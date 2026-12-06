@@ -1,5 +1,8 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Product, Outlet, formatRupiah, calculateOrderTotals } from '../utils/orderCalculator';
+import { BRANCH_OPTIONS, canCheckoutWithBranch, normalizeBranchId, findOutletByBranchId } from '../utils/branchFilter';
+import { DirectOrder, DeliveryMode, PaymentMethod, generateOrderId } from '../utils/orderManager';
+import { DessertImage } from './DessertImage';
 
 interface CartModalProps {
   isOpen: boolean;
@@ -11,6 +14,7 @@ interface CartModalProps {
   setSelectedOutletId: (id: string) => void;
   updateQty: (productId: string, delta: number) => void;
   clearCart: () => void;
+  onOrderCreated: (order: DirectOrder) => Promise<void> | void;
   onProceedToDirectOrder: () => void;
 }
 
@@ -24,159 +28,370 @@ export const CartModal: React.FC<CartModalProps> = ({
   setSelectedOutletId,
   updateQty,
   clearCart,
-  onProceedToDirectOrder,
+  onOrderCreated,
 }) => {
+  const [customerName, setCustomerName] = useState<string>('');
+  const [customerPhone, setCustomerPhone] = useState<string>('');
+  const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>('takeaway');
+  const [address, setAddress] = useState<string>('');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('QRIS');
+  const [submittedOrder, setSubmittedOrder] = useState<DirectOrder | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSubmittedOrder(null);
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const totals = calculateOrderTotals(cart, products);
+  const branchSelected = canCheckoutWithBranch(cart, selectedOutletId);
+  const selectedOutletObj = findOutletByBranchId(outlets, selectedOutletId);
+
+  const handleCheckoutSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!branchSelected || !selectedOutletObj) return;
+
+    setIsSubmitting(true);
+    try {
+      const normalizedId = normalizeBranchId(selectedOutletId);
+      const newOrder: DirectOrder = {
+        id: generateOrderId(),
+        createdAt: `Today (${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} WIB)`,
+        outletId: normalizedId,
+        outletName: selectedOutletObj.name,
+        customerName: customerName.trim() || 'Walk-in / Online Guest',
+        customerPhone: customerPhone.trim() || '0812-0000-0000',
+        deliveryMode,
+        address: deliveryMode === 'delivery' ? (address.trim() || 'Bandar Lampung') : undefined,
+        paymentMethod,
+        paymentStatus: paymentMethod === 'Tunai di Outlet' ? 'Bayar di Tempat' : 'Menunggu Verifikasi',
+        items: totals.items.map((i) => ({
+          productId: i.product.id,
+          productName: i.product.name,
+          qty: i.qty,
+          price: i.product.price,
+          subtotal: i.subtotal,
+          image: i.product.image,
+        })),
+        totalQty: totals.totalQty,
+        totalPrice: totals.totalPrice,
+        status: 'Baru',
+        readByOutlet: false,
+      };
+
+      await onOrderCreated(newOrder);
+      clearCart();
+      setSubmittedOrder(newOrder);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleCloseDrawer = () => {
+    setSubmittedOrder(null);
+    onClose();
+  };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200">
-      <div
-        className="bg-white w-full max-w-lg rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] border border-[#FFC700]/30"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="cart-modal-title"
-      >
-        {/* Header */}
-        <div className="bg-[#FFC700] px-4 sm:px-6 py-4 flex items-center justify-between border-b border-[#E5A800]">
-          <div className="flex items-center gap-2">
+    <div
+      className="no-print fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex justify-end animate-in fade-in duration-200"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="checkout-drawer-title"
+    >
+      {/* Backdrop click target */}
+      <div className="flex-1" onClick={handleCloseDrawer} aria-hidden="true" />
+
+      {/* Slide-over Checkout Drawer */}
+      <aside className="bg-white w-full max-w-md h-full shadow-2xl flex flex-col border-l border-[#311309]/15 animate-in slide-in-from-right duration-200">
+        {/* Drawer Header */}
+        <div className="bg-[#FFCC00] px-5 py-4 flex items-center justify-between border-b border-[#311309]/15 shrink-0">
+          <div className="flex items-center gap-2.5">
             <span className="material-symbols-outlined text-[#311309] text-2xl">
-              shopping_basket
+              shopping_bag
             </span>
-            <h3
-              id="cart-modal-title"
-              className="font-headline font-bold text-lg text-[#311309]"
-            >
-              Keranjang Belanja ({totals.totalQty} Box)
-            </h3>
+            <div>
+              <h3
+                id="checkout-drawer-title"
+                className="font-headline font-black text-lg text-[#311309] leading-tight"
+              >
+                Checkout Drawer
+              </h3>
+              <p className="text-xs font-body text-[#311309]/80 font-medium tabular-nums">
+                {totals.totalQty} box selected • IDR 25K each
+              </p>
+            </div>
           </div>
+
           <button
-            onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/80 hover:bg-white text-[#311309] flex items-center justify-center transition-colors cursor-pointer"
-            aria-label="Tutup keranjang"
+            type="button"
+            onClick={handleCloseDrawer}
+            className="w-9 h-9 rounded-xl bg-white/85 hover:bg-white text-[#311309] flex items-center justify-center transition-colors cursor-pointer"
+            aria-label="Close checkout drawer"
           >
             <span className="material-symbols-outlined text-lg">close</span>
           </button>
         </div>
 
-        {/* Item List Body */}
-        <div className="p-4 sm:p-5 overflow-y-auto flex flex-col gap-3 flex-grow">
-          {totals.totalQty === 0 ? (
-            <div className="py-12 flex flex-col items-center justify-center text-center text-[#4F4632] gap-3">
-              <div className="w-16 h-16 rounded-full bg-[#FFE9E3] flex items-center justify-center text-[#8B4F2F]">
-                <span className="material-symbols-outlined text-3xl">remove_shopping_cart</span>
-              </div>
-              <p className="font-headline font-bold text-base text-[#311309]">
-                Keranjang belanjamu masih kosong
+        {/* Success Confirmation View */}
+        {submittedOrder ? (
+          <div className="flex-1 p-6 flex flex-col items-center justify-center text-center gap-4">
+            <div className="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+              <span className="material-symbols-outlined text-4xl">check_circle</span>
+            </div>
+            <div>
+              <span className="font-mono-nums text-xs font-bold uppercase tracking-wider text-emerald-700">
+                Order Sent to {submittedOrder.outletName}
+              </span>
+              <h4 className="font-headline font-black text-2xl text-[#311309] mt-1 font-mono-nums">
+                {submittedOrder.id}
+              </h4>
+              <p className="font-body text-sm text-[#5C4033] mt-2">
+                {submittedOrder.totalQty} box cheesecake ({formatRupiah(submittedOrder.totalPrice)}) is now live in the branch dashboard.
               </p>
-              <p className="font-body text-xs text-[#4F4632] max-w-xs">
-                Yuk pilih varian rasa Cheeseholic favoritmu dengan harga flat Rp 25.000/box!
-              </p>
             </div>
-          ) : (
-            totals.items.map((item) => (
-              <div
-                key={item.product.id}
-                className="flex items-center justify-between p-3 bg-[#FFF1ED] rounded-xl border border-[#D2C5AB]/30"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <img
-                    src={item.product.image}
-                    alt={item.product.name}
-                    className="w-12 h-12 rounded-lg object-cover bg-white shrink-0 shadow-sm"
-                  />
-                  <div className="min-w-0">
-                    <span className="font-headline font-bold text-sm text-[#311309] block truncate">
-                      {item.product.name}
-                    </span>
-                    <span className="font-body text-xs text-[#4F4632]">
-                      Rp 25.000 x {item.qty}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="font-headline font-bold text-xs sm:text-sm text-[#8B4F2F] mr-1">
-                    {formatRupiah(item.subtotal)}
-                  </span>
-                  <div className="flex items-center gap-1.5 bg-white px-2 py-1 rounded-full shadow-sm border border-black/5">
-                    <button
-                      onClick={() => updateQty(item.product.id, -1)}
-                      className="w-6 h-6 rounded-full bg-[#FFF1ED] hover:bg-[#FFE9E3] text-[#311309] flex items-center justify-center text-xs font-bold active:scale-90 transition-transform cursor-pointer"
-                      aria-label={`Kurangi ${item.product.name}`}
-                    >
-                      -
-                    </button>
-                    <span className="font-headline font-bold text-xs w-4 text-center">
-                      {item.qty}
-                    </span>
-                    <button
-                      onClick={() => updateQty(item.product.id, 1)}
-                      className="w-6 h-6 rounded-full bg-[#8B4F2F] text-white flex items-center justify-center text-xs font-bold active:scale-90 transition-transform cursor-pointer"
-                      aria-label={`Tambah ${item.product.name}`}
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-
-        {/* Footer */}
-        {totals.totalQty > 0 && (
-          <div className="p-4 sm:p-5 bg-[#FFE9E3]/70 border-t border-[#D2C5AB]/40 flex flex-col gap-3">
-            {/* Outlet selector */}
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-body text-xs font-semibold text-[#311309]">
-                Pilihan Outlet Tujuan:
-              </span>
-              <select
-                value={selectedOutletId}
-                onChange={(e) => setSelectedOutletId(e.target.value)}
-                className="font-body text-xs bg-white rounded-lg px-2.5 py-1.5 text-[#311309] border border-[#D2C5AB] focus:outline-none focus:ring-2 focus:ring-[#8B4F2F]"
-              >
-                {outlets.map((outlet) => (
-                  <option key={outlet.id} value={outlet.id}>
-                    {outlet.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Total calculation */}
-            <div className="flex items-center justify-between pt-1 border-t border-[#D2C5AB]/30">
-              <span className="font-body text-xs text-[#4F4632]">
-                Total ({totals.totalQty} Box):
-              </span>
-              <span className="font-headline font-extrabold text-lg text-[#8B4F2F]">
-                {formatRupiah(totals.totalPrice)}
-              </span>
-            </div>
-
-            {/* Actions */}
-            <button
-              onClick={() => {
-                onClose();
-                onProceedToDirectOrder();
-              }}
-              className="py-3 px-4 bg-[#311309] hover:bg-[#4a1d0f] text-[#FFC700] rounded-2xl font-headline font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-all cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-xl">shopping_cart_checkout</span>
-              <span>Lanjutkan Pesan Direct Online →</span>
-            </button>
 
             <button
-              onClick={clearCart}
-              className="text-[11px] font-semibold text-[#BA1A1A] hover:underline text-center py-1 cursor-pointer"
+              type="button"
+              onClick={handleCloseDrawer}
+              className="w-full py-3 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded-xl font-headline font-extrabold text-sm cursor-pointer transition-colors"
             >
-              Reset Keranjang
+              Back to Storefront
             </button>
           </div>
+        ) : (
+          <form onSubmit={handleCheckoutSubmit} className="flex-1 flex flex-col min-h-0">
+            {/* Scrollable Cart + Form Body */}
+            <div className="p-5 overflow-y-auto flex-1 space-y-5">
+              {/* Cart Items */}
+              {totals.totalQty === 0 ? (
+                <div className="py-12 flex flex-col items-center justify-center text-center gap-3">
+                  <div className="w-14 h-14 rounded-2xl bg-[#FFF8E1] flex items-center justify-center text-[#EA580C]">
+                    <span className="material-symbols-outlined text-3xl">remove_shopping_cart</span>
+                  </div>
+                  <p className="font-headline font-bold text-base text-[#311309]">
+                    Your bag is empty
+                  </p>
+                  <p className="font-body text-xs text-[#5C4033] max-w-xs">
+                    Add any dessert box from the storefront (IDR 25K flat) to proceed with branch checkout.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-headline font-bold text-xs uppercase tracking-wider text-[#5C4033]">
+                      Order Items ({totals.totalQty})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={clearCart}
+                      className="text-xs font-semibold text-[#B91C1C] hover:underline cursor-pointer"
+                    >
+                      Clear Bag
+                    </button>
+                  </div>
+
+                  {totals.items.map((item) => (
+                    <div
+                      key={item.product.id}
+                      className="flex items-center justify-between p-3 bg-[#FFFBEB] rounded-xl border border-[#311309]/10 gap-3"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <DessertImage
+                          src={item.product.image}
+                          alt={item.product.name}
+                          accentColor={item.product.headerColor}
+                          className="w-12 h-12 rounded-lg object-cover shrink-0 border border-[#311309]/10"
+                        />
+                        <div className="min-w-0">
+                          <span className="font-headline font-bold text-sm text-[#311309] block truncate">
+                            {item.product.name}
+                          </span>
+                          <span className="font-mono-nums text-xs text-[#5C4033]">
+                            Rp 25.000 × {item.qty}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center gap-1.5 bg-white px-2 py-1 rounded-xl border border-[#311309]/15">
+                          <button
+                            type="button"
+                            onClick={() => updateQty(item.product.id, -1)}
+                            className="w-6 h-6 rounded-lg bg-[#FFF8E1] text-[#311309] flex items-center justify-center text-xs font-bold cursor-pointer"
+                            aria-label={`Decrease ${item.product.name}`}
+                          >
+                            -
+                          </button>
+                          <span className="font-mono-nums font-bold text-xs w-4 text-center">
+                            {item.qty}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => updateQty(item.product.id, 1)}
+                            className="w-6 h-6 rounded-lg bg-[#EA580C] text-white flex items-center justify-center text-xs font-bold cursor-pointer"
+                            aria-label={`Increase ${item.product.name}`}
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* CRITICAL FEATURE: Forced Branch Selection Dropdown */}
+              <div className="p-4 rounded-2xl bg-[#FFF8E1] border-2 border-[#FFCC00] space-y-2">
+                <label
+                  htmlFor="checkout-branch-select"
+                  className="block font-headline font-extrabold text-xs uppercase tracking-wider text-[#311309]"
+                >
+                  Select Branch (Required) *
+                </label>
+                <select
+                  id="checkout-branch-select"
+                  data-testid="checkout-branch-select"
+                  value={normalizeBranchId(selectedOutletId)}
+                  onChange={(e) => setSelectedOutletId(e.target.value)}
+                  className="w-full bg-white text-[#311309] font-headline font-bold text-sm px-3.5 py-2.5 rounded-xl border border-[#311309]/25 focus:outline-none focus:ring-2 focus:ring-[#EA580C]"
+                >
+                  <option value="">-- Choose a branch --</option>
+                  {BRANCH_OPTIONS.map((branch) => (
+                    <option key={branch.id} value={branch.id}>
+                      {branch.shortName} — {branch.label}
+                    </option>
+                  ))}
+                </select>
+                {!selectedOutletId ? (
+                  <p className="text-xs font-medium text-[#B45309] flex items-center gap-1">
+                    <span className="material-symbols-outlined text-sm">info</span>
+                    <span>Choose Kedaton, Pahoman, UIN, Korpri, or Navara to enable checkout.</span>
+                  </p>
+                ) : (
+                  <p className="text-xs font-semibold text-emerald-700 flex items-center gap-1">
+                    <span className="material-symbols-outlined text-sm">check_circle</span>
+                    <span>Dispatching from {selectedOutletObj?.name}</span>
+                  </p>
+                )}
+              </div>
+
+              {/* Compact Customer Details */}
+              {totals.totalQty > 0 && (
+                <div className="space-y-3 pt-1">
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setDeliveryMode('takeaway')}
+                      className={`py-2 px-3 rounded-xl font-headline font-bold text-xs border transition-colors cursor-pointer ${
+                        deliveryMode === 'takeaway'
+                          ? 'bg-[#311309] text-[#FFCC00] border-[#311309]'
+                          : 'bg-white text-[#311309] border-[#311309]/15'
+                      }`}
+                    >
+                      Self Pickup
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeliveryMode('delivery')}
+                      className={`py-2 px-3 rounded-xl font-headline font-bold text-xs border transition-colors cursor-pointer ${
+                        deliveryMode === 'delivery'
+                          ? 'bg-[#311309] text-[#FFCC00] border-[#311309]'
+                          : 'bg-white text-[#311309] border-[#311309]/15'
+                      }`}
+                    >
+                      Branch Delivery
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <input
+                      type="text"
+                      value={customerName}
+                      onChange={(e) => setCustomerName(e.target.value)}
+                      placeholder="Your name (optional)"
+                      className="w-full px-3 py-2 rounded-xl border border-[#311309]/15 text-xs focus:outline-none focus:ring-2 focus:ring-[#EA580C]"
+                    />
+                    <input
+                      type="tel"
+                      value={customerPhone}
+                      onChange={(e) => setCustomerPhone(e.target.value)}
+                      placeholder="WhatsApp / phone"
+                      className="w-full px-3 py-2 rounded-xl border border-[#311309]/15 text-xs focus:outline-none focus:ring-2 focus:ring-[#EA580C]"
+                    />
+                  </div>
+
+                  {deliveryMode === 'delivery' && (
+                    <input
+                      type="text"
+                      value={address}
+                      onChange={(e) => setAddress(e.target.value)}
+                      placeholder="Delivery street address..."
+                      className="w-full px-3 py-2 rounded-xl border border-[#311309]/15 text-xs focus:outline-none focus:ring-2 focus:ring-[#EA580C]"
+                    />
+                  )}
+
+                  <select
+                    value={paymentMethod}
+                    onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#311309]/15 text-xs font-semibold text-[#311309] bg-white focus:outline-none focus:ring-2 focus:ring-[#EA580C]"
+                  >
+                    <option value="QRIS">QRIS Instant</option>
+                    <option value="Transfer BCA">Bank Transfer BCA</option>
+                    <option value="Transfer Mandiri">Bank Transfer Mandiri</option>
+                    <option value="Tunai di Outlet">Pay at Branch Counter</option>
+                  </select>
+                </div>
+              )}
+            </div>
+
+            {/* Sticky Drawer Footer */}
+            <div className="p-5 bg-[#FFFBEB] border-t border-[#311309]/10 space-y-3 shrink-0">
+              <div className="flex items-center justify-between">
+                <span className="font-body text-xs font-semibold text-[#5C4033]">
+                  Total ({totals.totalQty} Box)
+                </span>
+                <span className="font-headline font-black text-xl text-[#311309] font-mono-nums">
+                  {formatRupiah(totals.totalPrice)}
+                </span>
+              </div>
+
+              <button
+                type="submit"
+                data-testid="checkout-submit-btn"
+                disabled={!branchSelected || isSubmitting}
+                className={`w-full py-3.5 px-4 rounded-xl font-headline font-extrabold text-sm flex items-center justify-center gap-2 transition-all ${
+                  branchSelected && !isSubmitting
+                    ? 'bg-[#EA580C] hover:bg-[#C2410C] text-white shadow-md active:scale-98 cursor-pointer'
+                    : 'bg-stone-300 text-stone-500 cursor-not-allowed'
+                }`}
+              >
+                <span className="material-symbols-outlined text-lg">
+                  {branchSelected ? 'shopping_cart_checkout' : 'lock'}
+                </span>
+                <span>
+                  {totals.totalQty === 0
+                    ? 'Add Items First'
+                    : !selectedOutletId
+                    ? 'Select a Branch to Checkout'
+                    : isSubmitting
+                    ? 'Placing Order...'
+                    : `Checkout • ${selectedOutletObj?.name.replace('Outlet ', '')}`}
+                </span>
+              </button>
+            </div>
+          </form>
         )}
-      </div>
+      </aside>
     </div>
   );
 };

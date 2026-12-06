@@ -4,7 +4,7 @@
  * with API Key authorization and offline fallback.
  */
 
-import { VariantStock, StockDispatchLog } from '../utils/inventoryManager';
+import { VariantStock, StockDispatchLog, DispatchStatus } from '../utils/inventoryManager';
 import { DirectOrder, OrderStatus } from '../utils/orderManager';
 import { INITIAL_OUTLET_STOCKS, INITIAL_DISPATCH_LOGS } from '../data/initialInventory';
 import { INITIAL_DIRECT_ORDERS } from '../utils/orderManager';
@@ -177,8 +177,12 @@ export async function createRemoteDispatch(log: StockDispatchLog): Promise<boole
 // 6. Update Courier Status
 export async function updateRemoteCourierStatus(
   logId: string,
-  status: 'Disiapkan' | 'Dalam Perjalanan' | 'Selesai & Diterima'
-): Promise<boolean> {
+  status: DispatchStatus
+): Promise<{
+  success: boolean;
+  log?: StockDispatchLog;
+  inventory?: Record<string, Record<string, VariantStock>>;
+}> {
   try {
     const res = await fetch(`/api/dispatch/${logId}/status`, {
       method: 'PATCH',
@@ -186,9 +190,15 @@ export async function updateRemoteCourierStatus(
       body: JSON.stringify({ status }),
     });
     const json = await res.json();
-    return !!json.success;
+    if (json.success) {
+      return {
+        success: true,
+        log: json.log,
+        inventory: json.inventory,
+      };
+    }
   } catch (err) {
     console.warn('[Courier] Remote status update error:', err);
-    return false;
   }
+  return { success: false };
 }

@@ -8,7 +8,7 @@ interface LoginModalProps {
   currentSession: AuthUserSession | null;
   onLoginSuccess: (session: AuthUserSession) => void;
   onLogout: () => void;
-  onNavigateToTab: (tab: 'order' | 'menu' | 'cabang' | 'outlet-terminal' | 'admin' | 'kitchen' | 'courier') => void;
+  onNavigateToTab: (tab: 'order' | 'menu' | 'cabang' | 'outlet-terminal' | 'admin' | 'kitchen') => void;
 }
 
 export const LoginModal: React.FC<LoginModalProps> = ({
@@ -59,7 +59,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
     if (session.role === 'outlet') onNavigateToTab('outlet-terminal');
     else if (session.role === 'kitchen') onNavigateToTab('kitchen');
-    else if (session.role === 'courier') onNavigateToTab('courier');
     else onNavigateToTab('admin');
   };
 
@@ -79,7 +78,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 
     if (session.role === 'outlet') onNavigateToTab('outlet-terminal');
     else if (session.role === 'kitchen') onNavigateToTab('kitchen');
-    else if (session.role === 'courier') onNavigateToTab('courier');
     else onNavigateToTab('admin');
   };
 

@@ -17,8 +17,10 @@ import { SyncStatusModal } from './components/SyncStatusModal';
 
 import { CHEESEHOLIC_PRODUCTS, CHEESEHOLIC_OUTLETS } from './data/cheeseholicData';
 import { calculateOrderTotals } from './utils/orderCalculator';
-import { VariantStock, StockDispatchLog, dispatchStockTransfer } from './utils/inventoryManager';
+import { VariantStock, StockDispatchLog, DispatchStatus, dispatchStockTransfer } from './utils/inventoryManager';
 import { DirectOrder, OrderStatus } from './utils/orderManager';
+import { matchesBranch } from './utils/branchFilter';
+import { canViewAdminDashboard, mapPostLoginTab, shouldNotifyStaffArrival } from './utils/authGuard';
 import { AuthUserSession } from './components/LoginScreen';
 import { sounds } from './utils/soundEffects';
 import {
@@ -40,22 +42,16 @@ import {
   updateOrderStatusInFirestore,
   saveInventoryToFirestore,
   saveDispatchToFirestore,
+  updateDispatchStatusInFirestore,
   seedInitialFirestoreData,
 } from './services/firebase';
 
 export default function App() {
-  // Navigation tab state: 'order' | 'menu' | 'cabang' | 'cart' | 'staff-portal'
-  const [activeTab, setActiveTab] = useState<NavTab>('order');
+  // Navigation tab state: 'menu' | 'cabang' | 'order' | 'cart' | 'staff-portal'
+  const [activeTab, setActiveTab] = useState<NavTab>('menu');
 
-  // Currently logged-in user account session
-  const [currentSession, setCurrentSession] = useState<AuthUserSession | null>({
-    username: 'outlet.kedaton',
-    name: 'Outlet Kedaton',
-    role: 'outlet',
-    outletId: 'kedaton',
-    badgeColor: 'bg-emerald-600 text-white',
-    loggedInAt: '08:00 WIB',
-  });
+  // Currently logged-in staff/admin session (null by default so Admin Dashboard is hidden until login)
+  const [currentSession, setCurrentSession] = useState<AuthUserSession | null>(null);
 
   // Load from local storage cache initially
   const initialCache = loadLocalCache();
@@ -75,11 +71,18 @@ export default function App() {
     'choco-cheese': 1,
   });
 
-  const [selectedOutletId, setSelectedOutletId] = useState<string>('kedaton');
+  // Must start empty so the Checkout Drawer requires selecting a branch before Checkout becomes active
+  const [selectedOutletId, setSelectedOutletId] = useState<string>('');
   const [isCartModalOpen, setIsCartModalOpen] = useState<boolean>(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState<boolean>(false);
 
   const prevOrderCountRef = useRef<number>(initialCache.orders.length);
+  const prevDispatchStatusMapRef = useRef<Record<string, StockDispatchLog['status']>>(
+    Object.fromEntries(initialCache.dispatchLogs.map((l) => [l.id, l.status]))
+  );
+  const currentSessionRef = useRef<AuthUserSession | null>(currentSession);
+  currentSessionRef.current = currentSession;
+  const mutationEpochRef = useRef<number>(0);
 
   // Toast Helper
   const addToast = useCallback((title: string, message: string, type: ToastItem['type'] = 'info') => {
@@ -100,13 +103,47 @@ export default function App() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  const notifyArrivedDispatches = useCallback(
+    (incomingLogs: StockDispatchLog[]) => {
+      const prevMap = prevDispatchStatusMapRef.current;
+      const newlyArrived: StockDispatchLog[] = [];
+
+      for (const log of incomingLogs) {
+        const prevStatus = prevMap[log.id];
+        if (log.status === 'Selesai & Diterima' && prevStatus !== undefined && prevStatus !== 'Selesai & Diterima') {
+          newlyArrived.push(log);
+        }
+        prevMap[log.id] = log.status;
+      }
+
+      const activeSession = currentSessionRef.current;
+      for (const log of newlyArrived) {
+        if (shouldNotifyStaffArrival(activeSession, log.targetOutletId, matchesBranch)) {
+          sounds.playSuccess();
+          addToast(
+            `📦 Stok Baru Sudah Sampai! (${log.id})`,
+            `+${log.quantity} Box ${log.productName} telah tiba di ${log.targetOutletName} via ${log.courierName} & stok otomatis bertambah.`,
+            'success'
+          );
+        }
+      }
+    },
+    [addToast]
+  );
+
   // Synchronize with backend database API
   const syncWithDatabase = useCallback(async (isManual = false) => {
+    const startEpoch = mutationEpochRef.current;
     try {
       if (isManual) setSyncStatus('syncing');
       const remoteData = await fetchRemoteSync();
 
       if (remoteData) {
+        // Skip overwriting UI if a local mutation happened while this poll was in flight
+        if (!isManual && mutationEpochRef.current !== startEpoch) {
+          return;
+        }
+
         setSyncStatus('connected');
         const now = new Date();
         setLastSyncTime(`${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')} WIB`);
@@ -114,7 +151,7 @@ export default function App() {
         // Check if there are new orders that weren't here before
         if (remoteData.orders.length > prevOrderCountRef.current) {
           const newestOrder = remoteData.orders[0];
-          if (newestOrder && currentSession?.outletId === newestOrder.outletId) {
+          if (newestOrder && currentSession?.outletId && matchesBranch(currentSession.outletId, newestOrder.outletId)) {
             sounds.playOrderChime();
             addToast(
               `🔔 Pesanan Baru Masuk! (${newestOrder.id})`,
@@ -125,13 +162,15 @@ export default function App() {
         }
         prevOrderCountRef.current = remoteData.orders.length;
 
+        notifyArrivedDispatches(remoteData.dispatchLogs);
+
         setOrders(remoteData.orders);
         setInventoryState(remoteData.inventory);
         setDispatchLogs(remoteData.dispatchLogs);
         saveLocalCache(remoteData);
 
         if (isManual) {
-          addToast('Sinkronisasi Sukses', 'Semua data cabang, dapur, dan kurir telah disinkronkan.', 'success');
+          addToast('Sinkronisasi Sukses', 'Semua data cabang, dapur, dan pengiriman driver online telah disinkronkan.', 'success');
         }
       } else {
         setSyncStatus('offline');
@@ -139,7 +178,7 @@ export default function App() {
     } catch {
       setSyncStatus('offline');
     }
-  }, [currentSession?.outletId, addToast]);
+  }, [currentSession?.outletId, addToast, notifyArrivedDispatches]);
 
   // Firebase Firestore Real-time Subscriptions & Initial Seeding
   useEffect(() => {
@@ -163,6 +202,7 @@ export default function App() {
     // Subscribe to real-time Dispatch Logs
     const unsubDispatches = subscribeToDispatches((cloudDispatches) => {
       if (cloudDispatches && cloudDispatches.length > 0) {
+        notifyArrivedDispatches(cloudDispatches);
         setDispatchLogs(cloudDispatches);
       }
     });
@@ -172,7 +212,7 @@ export default function App() {
       unsubInv();
       unsubDispatches();
     };
-  }, []);
+  }, [notifyArrivedDispatches]);
 
   // Polling loop: every 3.5s to keep all screens in real-time sync with API
   useEffect(() => {
@@ -186,6 +226,7 @@ export default function App() {
 
   // Handlers for Direct Orders & Stock Deduction
   const handleOrderCreated = async (newOrder: DirectOrder) => {
+    mutationEpochRef.current += 1;
     sounds.playSuccess();
     setOrders((prev) => [newOrder, ...prev]);
 
@@ -225,26 +266,41 @@ export default function App() {
   };
 
   const handleUpdateOrderStatus = async (orderId: string, newStatus: OrderStatus) => {
+    mutationEpochRef.current += 1;
     sounds.playPop();
+    const targetOrder = orders.find((o) => o.id === orderId);
     setOrders((prev) =>
       prev.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o))
     );
 
     addToast('Status Diperbarui', `Pesanan ${orderId} diubah menjadi "${newStatus}"`, 'info');
     // Persist to Cloud Firestore & Server API
-    updateOrderStatusInFirestore(orderId, newStatus).catch((e) => console.warn('[Firestore] Order status:', e));
+    updateOrderStatusInFirestore(orderId, newStatus, targetOrder).catch((e) =>
+      console.warn('[Firestore] Order status:', e)
+    );
     await updateRemoteOrderStatus(orderId, newStatus);
   };
 
   // Handlers for Stock Adjustments & Dispatches
   const handleUpdateStock = async (outletId: string, productId: string, newStock: number) => {
+    mutationEpochRef.current += 1;
     sounds.playPop();
-    let updatedOutletStocks: Record<string, VariantStock> | null = null;
+    const existingOutletStocks = inventoryState[outletId];
+    const updatedOutletStocks: Record<string, VariantStock> | null =
+      existingOutletStocks && existingOutletStocks[productId]
+        ? {
+            ...existingOutletStocks,
+            [productId]: {
+              ...existingOutletStocks[productId],
+              stock: newStock,
+            },
+          }
+        : null;
+
     setInventoryState((prev) => {
       const copy = JSON.parse(JSON.stringify(prev));
       if (copy[outletId] && copy[outletId][productId]) {
         copy[outletId][productId].stock = newStock;
-        updatedOutletStocks = copy[outletId];
       }
       return copy;
     });
@@ -259,6 +315,7 @@ export default function App() {
   };
 
   const handleAddDispatchLog = async (newLog: StockDispatchLog) => {
+    mutationEpochRef.current += 1;
     sounds.playSuccess();
     setDispatchLogs((prev) => [newLog, ...prev]);
 
@@ -276,52 +333,75 @@ export default function App() {
 
     addToast(
       'Pengiriman Dapur Dicatat',
-      `+${newLog.quantity} Box ${newLog.productName} siap diantar kurir ke ${newLog.targetOutletName}`,
+      `+${newLog.quantity} Box ${newLog.productName} dikirim via ${newLog.courierName} ke ${newLog.targetOutletName}`,
       'order'
     );
 
     // Persist to Cloud Firestore & Server API
     saveDispatchToFirestore(newLog).catch((e) => console.warn('[Firestore] Dispatch log:', e));
+    saveLocalCache({
+      orders,
+      inventory: inventoryState,
+      dispatchLogs: [newLog, ...dispatchLogs],
+      lastUpdated: new Date().toISOString(),
+      version: Date.now(),
+    });
     await createRemoteDispatch(newLog);
   };
 
   const handleUpdateCourierStatus = async (
     logId: string,
-    newStatus: 'Disiapkan' | 'Dalam Perjalanan' | 'Selesai & Diterima'
+    newStatus: DispatchStatus
   ) => {
+    mutationEpochRef.current += 1;
     sounds.playSuccess();
-    let targetUpdatedLog: StockDispatchLog | null = null;
+    const existingLog = dispatchLogs.find((l) => l.id === logId);
+    const targetUpdatedLog: StockDispatchLog | null = existingLog
+      ? { ...existingLog, status: newStatus }
+      : null;
+
     let targetUpdatedStocks: Record<string, Record<string, VariantStock>> | null = null;
+    if (existingLog && targetUpdatedLog && newStatus === 'Selesai & Diterima' && existingLog.status !== 'Selesai & Diterima') {
+      const res = dispatchStockTransfer(inventoryState, targetUpdatedLog);
+      if (res.success) {
+        targetUpdatedStocks = res.updatedStocks;
+      }
+    }
 
-    setDispatchLogs((prev) =>
-      prev.map((log) => {
-        if (log.id === logId) {
-          const updatedLog = { ...log, status: newStatus };
-          targetUpdatedLog = updatedLog;
-          if (newStatus === 'Selesai & Diterima' && log.status !== 'Selesai & Diterima') {
-            const res = dispatchStockTransfer(inventoryState, updatedLog);
-            if (res.success) {
-              setInventoryState(res.updatedStocks);
-              targetUpdatedStocks = res.updatedStocks;
-            }
-          }
-          return updatedLog;
-        }
-        return log;
-      })
-    );
+    const nextLogs = dispatchLogs.map((log) => (log.id === logId ? { ...log, status: newStatus } : log));
+    setDispatchLogs(nextLogs);
+    if (targetUpdatedStocks) {
+      setInventoryState(targetUpdatedStocks);
+    }
+    prevDispatchStatusMapRef.current[logId] = newStatus;
 
-    addToast(
-      'Status Kurir Terupdate',
-      `Pengiriman #${logId} sekarang: "${newStatus}"`,
-      newStatus === 'Selesai & Diterima' ? 'success' : 'info'
-    );
+    if (newStatus === 'Selesai & Diterima' && targetUpdatedLog) {
+      addToast(
+        `📦 Stok Baru Tiba di ${targetUpdatedLog.targetOutletName}!`,
+        `+${targetUpdatedLog.quantity} Box ${targetUpdatedLog.productName} sudah sampai & ditambahkan ke stok cabang.`,
+        'success'
+      );
+    } else if (newStatus === 'Tiba di Outlet' && targetUpdatedLog) {
+      addToast(
+        `🛵 Driver Online Tiba di ${targetUpdatedLog.targetOutletName}`,
+        `${targetUpdatedLog.courierName} membawa +${targetUpdatedLog.quantity} Box ${targetUpdatedLog.productName}. Silakan konfirmasi terima barang.`,
+        'info'
+      );
+    } else {
+      addToast(
+        'Status Pengiriman Terupdate',
+        `Pengiriman Driver Online #${logId} sekarang: "${newStatus}"`,
+        'info'
+      );
+    }
 
     if (targetUpdatedLog) {
-      saveDispatchToFirestore(targetUpdatedLog).catch((e) => console.warn('[Firestore] Courier update:', e));
+      updateDispatchStatusInFirestore(logId, newStatus, targetUpdatedLog).catch((e) =>
+        console.warn('[Firestore] Courier update:', e)
+      );
     }
     if (targetUpdatedStocks && targetUpdatedLog) {
-      const outletId = (targetUpdatedLog as StockDispatchLog).targetOutletId;
+      const outletId = targetUpdatedLog.targetOutletId;
       if (targetUpdatedStocks[outletId]) {
         saveInventoryToFirestore(outletId, targetUpdatedStocks[outletId]).catch((e) =>
           console.warn('[Firestore] Stock delivery update:', e)
@@ -329,7 +409,17 @@ export default function App() {
       }
     }
 
-    await updateRemoteCourierStatus(logId, newStatus);
+    const remoteRes = await updateRemoteCourierStatus(logId, newStatus);
+    if (remoteRes.success && remoteRes.inventory) {
+      setInventoryState(remoteRes.inventory);
+      saveLocalCache({
+        orders,
+        inventory: remoteRes.inventory,
+        dispatchLogs: nextLogs,
+        lastUpdated: new Date().toISOString(),
+        version: Date.now(),
+      });
+    }
   };
 
   // Cart operations
@@ -362,22 +452,26 @@ export default function App() {
     sounds.playPop();
     if (tab === 'cart') {
       setIsCartModalOpen(true);
+    } else if (tab === 'staff-portal' && !canViewAdminDashboard(currentSession)) {
+      setIsLoginModalOpen(true);
     } else {
       setActiveTab(tab);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
-  const currentOutlet = CHEESEHOLIC_OUTLETS.find(
-    (o) => o.id === (currentSession?.outletId || selectedOutletId)
+  const isStaffLoggedIn = canViewAdminDashboard(currentSession);
+
+  const currentOutlet = CHEESEHOLIC_OUTLETS.find((o) =>
+    matchesBranch(o.id, currentSession?.outletId || selectedOutletId)
   ) || CHEESEHOLIC_OUTLETS[0];
 
   const unreadOrdersForOutlet = orders.filter(
-    (o) => o.outletId === currentOutlet.id && o.status === 'Baru'
+    (o) => matchesBranch(o.outletId, currentOutlet.id) && o.status === 'Baru'
   ).length;
 
   return (
-    <div className="min-h-screen bg-[#FFF8F6] font-body text-[#311309] flex flex-col antialiased">
+    <div className="min-h-screen bg-[#FFCC00] font-body text-[#311309] flex flex-col antialiased">
       {/* Floating Micro-interaction Toasts */}
       <ToastNotification toasts={toasts} onDismiss={removeToast} />
 
@@ -395,7 +489,20 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 w-full pt-20">
+      <main className="flex-1 w-full pt-16">
+        {(activeTab === 'menu' || (activeTab === 'staff-portal' && !isStaffLoggedIn)) && (
+          <MenuStorefrontScreen
+            products={CHEESEHOLIC_PRODUCTS}
+            outlets={CHEESEHOLIC_OUTLETS}
+            cart={cart}
+            updateQty={updateQty}
+            onOpenCheckoutDrawer={() => setIsCartModalOpen(true)}
+            onGoToCabang={() => setActiveTab('cabang')}
+            onGoToAdmin={() => handleTabChange('staff-portal')}
+            isStaffLoggedIn={isStaffLoggedIn}
+          />
+        )}
+
         {activeTab === 'order' && (
           <DirectOrderScreen
             products={CHEESEHOLIC_PRODUCTS}
@@ -404,21 +511,10 @@ export default function App() {
             updateQty={updateQty}
             setCartDirect={setCartDirect}
             clearCart={clearCart}
-            selectedOutletId={selectedOutletId}
+            selectedOutletId={selectedOutletId || 'kedaton'}
             setSelectedOutletId={setSelectedOutletId}
             inventoryState={inventoryState}
             onOrderCreated={handleOrderCreated}
-          />
-        )}
-
-        {activeTab === 'menu' && (
-          <MenuStorefrontScreen
-            products={CHEESEHOLIC_PRODUCTS}
-            outlets={CHEESEHOLIC_OUTLETS}
-            cart={cart}
-            updateQty={updateQty}
-            onGoToDirectOrder={() => setActiveTab('order')}
-            onGoToCabang={() => setActiveTab('cabang')}
           />
         )}
 
@@ -428,13 +524,13 @@ export default function App() {
             onSelectOutletForOrder={(outletId) => {
               sounds.playPop();
               setSelectedOutletId(outletId);
-              setActiveTab('order');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              setActiveTab('menu');
+              setIsCartModalOpen(true);
             }}
           />
         )}
 
-        {activeTab === 'staff-portal' && (
+        {activeTab === 'staff-portal' && isStaffLoggedIn && (
           <AdminStaffPortal
             products={CHEESEHOLIC_PRODUCTS}
             outlets={CHEESEHOLIC_OUTLETS}
@@ -447,7 +543,8 @@ export default function App() {
             onLogout={() => {
               sounds.playPop();
               setCurrentSession(null);
-              addToast('Logout', 'Anda telah keluar dari akun kasir.', 'info');
+              setActiveTab('menu');
+              addToast('Logout', 'Anda telah keluar dari akun staf.', 'info');
             }}
             openLoginModal={() => setIsLoginModalOpen(true)}
             orders={orders}
@@ -458,49 +555,13 @@ export default function App() {
             onAddDispatchLog={handleAddDispatchLog}
             onUpdateCourierStatus={handleUpdateCourierStatus}
             onNavigateToTab={(tab) => handleTabChange(tab as NavTab)}
+            syncStatus={syncStatus}
+            openSyncModal={() => setIsSyncModalOpen(true)}
           />
         )}
       </main>
 
-      {/* Floating Quick-Cart Drawer when on Menu or Cabang screen */}
-      {(activeTab === 'menu' || activeTab === 'cabang') && totals.totalQty > 0 && (
-        <div className="fixed bottom-20 inset-x-4 max-w-lg mx-auto z-40 bg-[#311309] text-white p-3 rounded-2xl shadow-xl flex items-center justify-between border border-[#FFC700]/30 animate-in slide-in-from-bottom duration-300">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#FFC700] text-[#311309] flex items-center justify-center font-bold">
-              <span className="material-symbols-outlined text-xl">shopping_bag</span>
-            </div>
-            <div className="flex flex-col">
-              <span className="font-headline font-bold text-xs sm:text-sm text-[#FFC700]">
-                {totals.totalQty} Box Dipilih
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => {
-                sounds.playPop();
-                setIsCartModalOpen(true);
-              }}
-              className="py-1.5 px-3 bg-white/10 hover:bg-white/20 text-white rounded-xl font-headline text-xs font-bold transition-colors cursor-pointer"
-            >
-              Rincian
-            </button>
-            <button
-              onClick={() => {
-                sounds.playPop();
-                setActiveTab('order');
-              }}
-              className="py-1.5 px-3.5 bg-[#FFC700] hover:bg-[#FFA800] text-[#311309] rounded-xl font-headline text-xs font-extrabold flex items-center gap-1 shadow-sm active:scale-95 transition-all cursor-pointer"
-            >
-              <span>Pesan Direct</span>
-              <span className="material-symbols-outlined text-sm">arrow_forward</span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Cart Modal Drawer */}
+      {/* Slide-Over Checkout Drawer */}
       <CartModal
         isOpen={isCartModalOpen}
         onClose={() => setIsCartModalOpen(false)}
@@ -511,6 +572,7 @@ export default function App() {
         setSelectedOutletId={setSelectedOutletId}
         updateQty={updateQty}
         clearCart={clearCart}
+        onOrderCreated={handleOrderCreated}
         onProceedToDirectOrder={() => setActiveTab('order')}
       />
 
@@ -527,9 +589,15 @@ export default function App() {
         onLogout={() => {
           sounds.playPop();
           setCurrentSession(null);
+          setActiveTab('menu');
+          setIsLoginModalOpen(false);
           addToast('Logout', 'Anda telah keluar dari sesi.', 'info');
         }}
-        onNavigateToTab={(tab) => handleTabChange(tab as NavTab)}
+        onNavigateToTab={(tab) => {
+          const nextTab = mapPostLoginTab(tab);
+          setActiveTab(nextTab);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
       />
 
       {/* Sync Status & API Key Modal */}

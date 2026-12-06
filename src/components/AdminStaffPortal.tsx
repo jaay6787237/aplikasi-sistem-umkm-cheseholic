@@ -1,22 +1,14 @@
-/**
- * Unified Admin & Staff Portal
- * Strict Role-Based Access Control (RBAC):
- * - Outlet accounts ('outlet') can ONLY view their dedicated Terminal Kasir & Local Stock.
- *   Dapur, Admin Matrix, and Courier controls are hidden & locked out for outlet staff.
- * - Kitchen accounts ('kitchen') focus on Pusat Produksi batch baking & stock dispatch.
- * - Courier accounts ('courier') focus on delivery tracking.
- * - Executive Admin accounts ('admin') have full overview access across all modules.
- */
-
 import { useState, useEffect } from 'react';
 import { Product, Outlet } from '../utils/orderCalculator';
-import { VariantStock, StockDispatchLog } from '../utils/inventoryManager';
+import { VariantStock, StockDispatchLog, DispatchStatus } from '../utils/inventoryManager';
 import { DirectOrder, OrderStatus } from '../utils/orderManager';
+import { BRANCH_OPTIONS, normalizeBranchId } from '../utils/branchFilter';
+import { AppNavTab, mapPostLoginTab } from '../utils/authGuard';
 import { AuthUserSession, LoginScreen } from './LoginScreen';
-import { OutletTerminal } from './OutletTerminal';
 import { KitchenProduction } from './KitchenProduction';
 import { AdminDashboard } from './AdminDashboard';
-import { CourierPortal } from './CourierPortal';
+import { CentralMonitoringView } from './CentralMonitoringView';
+import { MonthlyReportView } from './MonthlyReportView';
 
 interface AdminStaffPortalProps {
   products: Product[];
@@ -31,11 +23,21 @@ interface AdminStaffPortalProps {
   onUpdateStock: (outletId: string, productId: string, newStock: number) => void;
   dispatchLogs: StockDispatchLog[];
   onAddDispatchLog: (newLog: StockDispatchLog) => void;
-  onUpdateCourierStatus: (logId: string, newStatus: 'Disiapkan' | 'Dalam Perjalanan' | 'Selesai & Diterima') => void;
-  onNavigateToTab: (tab: 'order' | 'menu' | 'cabang' | 'staff-portal') => void;
+  onUpdateCourierStatus: (
+    logId: string,
+    newStatus: DispatchStatus
+  ) => void;
+  onNavigateToTab: (tab: AppNavTab) => void;
+  syncStatus?: 'connected' | 'syncing' | 'offline' | 'error';
+  openSyncModal?: () => void;
 }
 
-export type StaffSubTab = 'terminal' | 'kitchen' | 'matrix' | 'courier' | 'accounts';
+export type DashboardView =
+  | 'branch-overview'
+  | 'central-monitoring'
+  | 'monthly-report'
+  | 'kitchen'
+  | 'accounts';
 
 export function AdminStaffPortal({
   products,
@@ -52,257 +54,303 @@ export function AdminStaffPortal({
   onAddDispatchLog,
   onUpdateCourierStatus,
   onNavigateToTab,
+  syncStatus = 'connected',
+  openSyncModal,
 }: AdminStaffPortalProps) {
-  // Determine default sub-tab based on logged-in role
-  const getDefaultSubTab = (): StaffSubTab => {
-    if (!currentSession) return 'accounts';
-    if (currentSession.role === 'outlet') return 'terminal';
-    if (currentSession.role === 'kitchen') return 'kitchen';
-    if (currentSession.role === 'courier') return 'courier';
-    return 'matrix';
-  };
+  const isOutletStaff = currentSession?.role === 'outlet';
+  const isKitchenStaff = currentSession?.role === 'kitchen';
+  const isAdminPusat = currentSession?.role === 'admin';
 
-  const [activeSubTab, setActiveSubTab] = useState<StaffSubTab>(getDefaultSubTab());
+  const [activeBranchId, setActiveBranchId] = useState<string>(
+    normalizeBranchId(currentSession?.outletId || 'kedaton')
+  );
+  const [activeView, setActiveView] = useState<DashboardView>('branch-overview');
 
-  // Force reset active tab when session changes
   useEffect(() => {
-    if (!currentSession) {
-      setActiveSubTab('accounts');
-    } else if (currentSession.role === 'outlet') {
-      setActiveSubTab('terminal');
-    } else if (currentSession.role === 'kitchen') {
-      setActiveSubTab('kitchen');
-    } else if (currentSession.role === 'courier') {
-      setActiveSubTab('courier');
+    if (currentSession?.outletId) {
+      setActiveBranchId(normalizeBranchId(currentSession.outletId));
+    }
+    if (currentSession?.role === 'kitchen') {
+      setActiveView('kitchen');
+    } else if (currentSession?.role === 'admin') {
+      setActiveView('central-monitoring'); // Default for admin pusat: Central Monitoring
+    } else {
+      setActiveView('branch-overview');
     }
   }, [currentSession]);
 
-  // Current selected outlet for terminal
-  const currentOutlet = outlets.find(
-    (o) => o.id === (currentSession?.outletId || 'kedaton')
-  ) || outlets[0];
+  const availableBranches = isOutletStaff
+    ? BRANCH_OPTIONS.filter((b) => b.id === normalizeBranchId(currentSession?.outletId || 'kedaton'))
+    : BRANCH_OPTIONS;
 
-  const unreadCount = orders.filter(
-    (o) => o.outletId === currentOutlet.id && o.status === 'Baru'
-  ).length;
-
-  // Determine allowed tabs per role
-  const isOutletStaff = currentSession?.role === 'outlet';
-  const isKitchenStaff = currentSession?.role === 'kitchen';
-  const isCourierStaff = currentSession?.role === 'courier';
-  const isAdmin = currentSession?.role === 'admin';
+  if (!currentSession) {
+    return (
+      <div className="min-h-[calc(100vh-4rem)] bg-[#FFFBEB] py-10 px-4">
+        <LoginScreen
+          outlets={outlets}
+          currentSession={null}
+          onLoginSuccess={onLoginSuccess}
+          onLogout={onLogout}
+          onNavigateToTab={(tab) => onNavigateToTab(mapPostLoginTab(tab))}
+        />
+      </div>
+    );
+  }
 
   return (
-    <div className="pb-28 max-w-7xl mx-auto px-3 sm:px-6 pt-2 animate-in fade-in duration-300">
-      {/* Top Staff Header Status Bar */}
-      <div className="bg-[#311309] text-white p-4 sm:p-5 rounded-3xl shadow-xl mb-5 border border-[#FFC700]/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-[#FFC700] text-[#311309] flex items-center justify-center font-black text-xl shadow-md shrink-0">
-            <span className="material-symbols-outlined text-2xl">
-              {isOutletStaff ? 'storefront' : isKitchenStaff ? 'soup_kitchen' : isAdmin ? 'admin_panel_settings' : 'lock'}
+    <div className="min-h-[calc(100vh-4rem)] bg-[#FFFBEB] pb-24 lg:pb-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 flex flex-col lg:flex-row gap-6 items-start">
+        {/* LEFT SIDEBAR — STRICTLY NO RED NOTIFICATION DOTS */}
+        <aside
+          data-testid="admin-sidebar"
+          aria-label="Branch Sidebar"
+          className="no-print w-full lg:w-64 shrink-0 bg-white rounded-2xl border border-[#311309]/10 shadow-xs p-4 space-y-6 lg:sticky lg:top-22"
+        >
+          {/* Active Role Header */}
+          <div className="pb-4 border-b border-[#311309]/10">
+            <span className="font-headline font-bold text-[10px] uppercase tracking-widest text-[#EA580C]">
+              {isAdminPusat ? 'Admin Pusat & Manajemen' : 'Cheeseholic Admin'}
             </span>
+            <h2 className="font-headline font-black text-base text-[#311309] mt-0.5 truncate">
+              {currentSession ? currentSession.name : 'Branch Operations'}
+            </h2>
+            {currentSession && (
+              <p className="font-mono-nums text-xs text-[#5C4033] mt-0.5">
+                @{currentSession.username}
+              </p>
+            )}
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span
-                className={`text-[10px] font-headline font-bold px-2 py-0.5 rounded-full uppercase ${
-                  currentSession ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white'
+
+          {/* Branch Switcher (Shown for admin or non-outlet) */}
+          {!isOutletStaff && (
+            <div className="space-y-2">
+              <span className="block font-headline font-extrabold text-[11px] uppercase tracking-wider text-[#5C4033] px-2">
+                Select Branch
+              </span>
+              <nav className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1.5">
+                {availableBranches.map((branch) => {
+                  const isActive = activeBranchId === branch.id && activeView === 'branch-overview';
+                  return (
+                    <button
+                      key={branch.id}
+                      type="button"
+                      data-testid={`sidebar-branch-${branch.id}`}
+                      onClick={() => {
+                        setActiveBranchId(branch.id);
+                        setActiveView('branch-overview');
+                      }}
+                      className={`w-full px-3 py-2.5 rounded-xl font-headline font-bold text-xs flex items-center justify-between transition-colors cursor-pointer text-left ${
+                        isActive
+                          ? 'bg-[#FFCC00] text-[#311309] shadow-xs'
+                          : 'text-[#311309] hover:bg-[#FFF8E1]'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 truncate">
+                        <span className="material-symbols-outlined text-base shrink-0">
+                          storefront
+                        </span>
+                        <span className="truncate">{branch.shortName}</span>
+                      </span>
+                      <span className="font-mono-nums text-[10px] text-[#5C4033] font-semibold">
+                        #{BRANCH_OPTIONS.findIndex((b) => b.id === branch.id) + 1}
+                      </span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+          )}
+
+          {/* Operations Views (Hidden when outlet staff locked to single outlet) */}
+          {!isOutletStaff && (
+            <div className="space-y-1.5 pt-2 border-t border-[#311309]/10">
+              <span className="block font-headline font-extrabold text-[11px] uppercase tracking-wider text-[#5C4033] px-2">
+                Operations
+              </span>
+
+              {/* ADMIN PUSAT EXCLUSIVE: MONITORING TERPUSAT & LAPORAN BULANAN */}
+              {isAdminPusat && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setActiveView('central-monitoring')}
+                    className={`w-full px-3 py-2 rounded-xl font-headline font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer ${
+                      activeView === 'central-monitoring'
+                        ? 'bg-[#311309] text-[#FFCC00]'
+                        : 'text-[#311309] hover:bg-[#FFF8E1]'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-base">visibility</span>
+                    <span>Monitoring Terpusat</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveView('monthly-report')}
+                    className={`w-full px-3 py-2 rounded-xl font-headline font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer ${
+                      activeView === 'monthly-report'
+                        ? 'bg-[#311309] text-[#FFCC00]'
+                        : 'text-[#311309] hover:bg-[#FFF8E1]'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-base">description</span>
+                    <span>Laporan Bulanan Pusat</span>
+                  </button>
+                </>
+              )}
+
+              {!isKitchenStaff && (
+                <button
+                  type="button"
+                  onClick={() => setActiveView('branch-overview')}
+                  className={`w-full px-3 py-2 rounded-xl font-headline font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer ${
+                    activeView === 'branch-overview'
+                      ? 'bg-[#311309] text-[#FFCC00]'
+                      : 'text-[#311309] hover:bg-[#FFF8E1]'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-base">analytics</span>
+                  <span>Branch Console</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setActiveView('kitchen')}
+                className={`w-full px-3 py-2 rounded-xl font-headline font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer ${
+                  activeView === 'kitchen'
+                    ? 'bg-[#311309] text-[#FFCC00]'
+                    : 'text-[#311309] hover:bg-[#FFF8E1]'
                 }`}
               >
-                {isOutletStaff
-                  ? `🟢 KASIR ${currentOutlet.name.toUpperCase()}`
-                  : isKitchenStaff
-                  ? '🟢 DAPUR UTAMA'
-                  : isAdmin
-                  ? '🟢 ADMIN PUSAT'
-                  : '🔒 AKSES DIBATASI'}
-              </span>
-              {currentSession && (
-                <span className="text-xs text-[#FFC700] font-mono">@{currentSession.username}</span>
-              )}
-            </div>
-            <h1 className="font-headline font-extrabold text-base sm:text-lg text-white mt-0.5">
-              {currentSession ? currentSession.name : 'Anda Belum Login - Silakan Pilih Akun'}
-            </h1>
-          </div>
-        </div>
+                <span className="material-symbols-outlined text-base">soup_kitchen</span>
+                <span>Kitchen Dispatch</span>
+              </button>
 
-        <div className="flex items-center gap-2">
-          {currentSession ? (
-            <div className="flex items-center gap-2">
               <button
-                onClick={openLoginModal}
-                className="py-1.5 px-3 bg-white/10 hover:bg-white/20 text-[#FFC700] rounded-xl text-xs font-headline font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                type="button"
+                onClick={() => setActiveView('accounts')}
+                className={`w-full px-3 py-2 rounded-xl font-headline font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer ${
+                  activeView === 'accounts'
+                    ? 'bg-[#311309] text-[#FFCC00]'
+                    : 'text-[#311309] hover:bg-[#FFF8E1]'
+                }`}
               >
-                <span className="material-symbols-outlined text-sm">swap_horiz</span>
-                <span>Ganti Akun</span>
-              </button>
-              <button
-                onClick={onLogout}
-                className="py-1.5 px-3 bg-rose-900/60 hover:bg-rose-900 text-rose-200 rounded-xl text-xs font-headline font-bold transition-colors cursor-pointer"
-              >
-                Logout
+                <span className="material-symbols-outlined text-base">manage_accounts</span>
+                <span>Staff Accounts</span>
               </button>
             </div>
-          ) : (
+          )}
+
+          {/* Sidebar Account Switcher & Sync Status */}
+          <div className="pt-3 border-t border-[#311309]/10 flex flex-col gap-2">
+            {openSyncModal && (
+              <button
+                type="button"
+                data-testid="sidebar-sync-status-btn"
+                onClick={openSyncModal}
+                className={`w-full py-2 px-3 rounded-xl font-headline font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors border ${
+                  syncStatus === 'connected'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                    : syncStatus === 'syncing'
+                    ? 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100'
+                    : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                }`}
+              >
+                <span className="material-symbols-outlined text-sm">
+                  {syncStatus === 'connected' ? 'cloud_done' : syncStatus === 'syncing' ? 'sync' : 'cloud_off'}
+                </span>
+                <span>
+                  {syncStatus === 'connected'
+                    ? 'Live Sync: Connected'
+                    : syncStatus === 'syncing'
+                    ? 'Syncing...'
+                    : 'Offline Cache'}
+                </span>
+              </button>
+            )}
+
             <button
+              type="button"
               onClick={openLoginModal}
-              className="py-2 px-4 bg-[#FFC700] hover:bg-[#FFA800] text-[#311309] rounded-xl font-headline font-extrabold text-xs shadow-md cursor-pointer transition-transform active:scale-95"
+              className="w-full py-2 px-3 rounded-xl bg-[#FFF8E1] hover:bg-[#FFCC00]/50 text-[#311309] font-headline font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
-              🔑 Login Sekarang
+              <span className="material-symbols-outlined text-sm">swap_horiz</span>
+              <span>Switch Account</span>
             </button>
+          </div>
+        </aside>
+
+        {/* MAIN BRANCH-SPECIFIC WORKSPACE */}
+        <div className="flex-1 min-w-0 w-full">
+          {activeView === 'central-monitoring' && isAdminPusat && (
+            <CentralMonitoringView
+              products={products}
+              outlets={outlets}
+              inventoryState={inventoryState}
+              dispatchLogs={dispatchLogs}
+              orders={orders}
+            />
+          )}
+
+          {activeView === 'monthly-report' && isAdminPusat && (
+            <MonthlyReportView
+              products={products}
+              outlets={outlets}
+              orders={orders}
+            />
+          )}
+
+          {activeView === 'branch-overview' && (
+            <AdminDashboard
+              products={products}
+              outlets={outlets}
+              activeBranchId={activeBranchId}
+              orders={orders}
+              onUpdateOrderStatus={onUpdateOrderStatus}
+              inventoryState={inventoryState}
+              onUpdateStock={onUpdateStock}
+              dispatchLogs={dispatchLogs}
+              onConfirmStockReceived={onUpdateCourierStatus}
+              readOnlyMonitoring={isAdminPusat}
+            />
+          )}
+
+          {activeView === 'kitchen' && !isOutletStaff && (
+            <KitchenProduction
+              products={products}
+              outlets={outlets}
+              activeBranchId={activeBranchId}
+              orders={orders}
+              onUpdateOrderStatus={onUpdateOrderStatus}
+              inventoryState={inventoryState}
+              dispatchLogs={dispatchLogs}
+              onAddDispatchLog={onAddDispatchLog}
+              onGoToDashboard={() => setActiveView('branch-overview')}
+              readOnlyMonitoring={isAdminPusat}
+            />
+          )}
+
+          {activeView === 'accounts' && (
+            <LoginScreen
+              outlets={outlets}
+              currentSession={currentSession}
+              onLoginSuccess={(session) => {
+                onLoginSuccess(session);
+                if (session.outletId) {
+                  setActiveBranchId(normalizeBranchId(session.outletId));
+                }
+                setActiveView(session.role === 'admin' ? 'central-monitoring' : 'branch-overview');
+              }}
+              onLogout={onLogout}
+              onNavigateToTab={(tab) => {
+                if (tab === 'kitchen') setActiveView('kitchen');
+                else if (tab === 'admin' || tab === 'outlet-terminal') setActiveView('branch-overview');
+                else onNavigateToTab('menu');
+              }}
+            />
           )}
         </div>
-      </div>
-
-      {/* OUTLET STAFF ROLE FOCUSED VIEW NOTICE */}
-      {isOutletStaff && (
-        <div className="mb-5 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center justify-between gap-3 shadow-xs">
-          <div className="flex items-center gap-2.5">
-            <span className="material-symbols-outlined text-xl text-amber-700">security</span>
-            <div>
-              <span className="font-headline font-bold block">Mode Kasir Outlet Terkunci Sesuai Cabang</span>
-              <p className="text-gray-600">
-                Akun Anda berfokus penuh pada <b>{currentOutlet.name}</b> (Terminal Kasir &amp; Stok Lokal). Akses kontrol dapur dan admin pusat tidak ditampilkan.
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Logged Out Access Lock Warning Alert */}
-      {!currentSession && (
-        <div className="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 flex items-start gap-3 shadow-xs">
-          <span className="material-symbols-outlined text-2xl text-rose-600 shrink-0">lock</span>
-          <div className="text-xs">
-            <span className="font-bold text-sm block mb-0.5">Halaman Terkunci (Logged Out)</span>
-            <p className="text-gray-600">
-              Terminal Kasir Outlet, Pusat Produksi Dapur, dan Dashboard Admin ditutup untuk umum. Silakan pilih akun cabang di bawah untuk membuka halaman kerja.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Sub-Navigation Tabs Bar (Only visible for Admin or when logged out/switching) */}
-      {(isAdmin || !currentSession) && (
-        <div className="bg-white p-2 rounded-2xl shadow-sm border border-gray-100 mb-6 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          {[
-            { id: 'accounts', label: '🔑 Halaman Login', icon: 'key' },
-            { id: 'terminal', label: 'Terminal Kasir Outlet', icon: currentSession ? 'storefront' : 'lock', badge: currentSession ? unreadCount : 0 },
-            { id: 'kitchen', label: 'Pusat Produksi (Dapur)', icon: currentSession ? 'soup_kitchen' : 'lock' },
-            { id: 'matrix', label: 'Matrix Stok & Admin', icon: currentSession ? 'analytics' : 'lock' },
-            { id: 'courier', label: 'Armada Kurir', icon: currentSession ? 'local_shipping' : 'lock' },
-          ].map((tab) => {
-            const isLocked = !currentSession && tab.id !== 'accounts';
-            return (
-              <button
-                key={tab.id}
-                onClick={() => {
-                  if (isLocked) {
-                    alert('Silakan login terlebih dahulu!');
-                    return;
-                  }
-                  setActiveSubTab(tab.id as StaffSubTab);
-                }}
-                className={`py-2.5 px-3.5 rounded-xl font-headline font-bold text-xs shrink-0 flex items-center gap-2 transition-all cursor-pointer ${
-                  activeSubTab === tab.id
-                    ? 'bg-[#311309] text-[#FFC700] shadow-md scale-[1.02]'
-                    : isLocked
-                    ? 'text-gray-400 hover:bg-gray-50 opacity-60'
-                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
-                }`}
-              >
-                <span className="material-symbols-outlined text-base">{tab.icon}</span>
-                <span>{tab.label}</span>
-                {tab.badge && tab.badge > 0 ? (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] bg-rose-500 text-white font-extrabold animate-bounce">
-                    {tab.badge} BARU
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Tab Content Display */}
-      <div>
-        {(!currentSession || activeSubTab === 'accounts') && (
-          <LoginScreen
-            outlets={outlets}
-            currentSession={currentSession}
-            onLoginSuccess={(session) => {
-              onLoginSuccess(session);
-              if (session.role === 'outlet') setActiveSubTab('terminal');
-              else if (session.role === 'kitchen') setActiveSubTab('kitchen');
-              else if (session.role === 'courier') setActiveSubTab('courier');
-              else setActiveSubTab('matrix');
-            }}
-            onLogout={onLogout}
-            onNavigateToTab={(tab) => {
-              if (tab === 'outlet-terminal') setActiveSubTab('terminal');
-              else if (tab === 'kitchen') setActiveSubTab('kitchen');
-              else if (tab === 'courier') setActiveSubTab('courier');
-              else if (tab === 'admin') setActiveSubTab('matrix');
-              else onNavigateToTab('order');
-            }}
-          />
-        )}
-
-        {/* OUTLET STAFF ACCESS: STRICTLY TERMINAL & LOCAL STOCKS ONLY */}
-        {currentSession && (isOutletStaff || (isAdmin && activeSubTab === 'terminal')) && (
-          <OutletTerminal
-            currentOutlet={currentOutlet}
-            orders={orders}
-            onUpdateOrderStatus={onUpdateOrderStatus}
-            inventoryState={inventoryState}
-            dispatchLogs={dispatchLogs}
-            onUpdateCourierStatus={onUpdateCourierStatus}
-            onGoToKitchen={() => {
-              if (isOutletStaff) {
-                alert('Akses Dapur Dibatasi untuk Staf Outlet Kasir!');
-              } else {
-                setActiveSubTab('kitchen');
-              }
-            }}
-            onChangeOutletLogin={openLoginModal}
-          />
-        )}
-
-        {/* KITCHEN STAFF ACCESS */}
-        {currentSession && (isKitchenStaff || (isAdmin && activeSubTab === 'kitchen')) && (
-          <KitchenProduction
-            products={products}
-            outlets={outlets}
-            inventoryState={inventoryState}
-            onAddDispatchLog={onAddDispatchLog}
-            onGoToDashboard={() => setActiveSubTab('matrix')}
-            onGoToCourier={() => setActiveSubTab('courier')}
-          />
-        )}
-
-        {/* ADMIN MATRIX ACCESS */}
-        {currentSession && isAdmin && activeSubTab === 'matrix' && (
-          <AdminDashboard
-            products={products}
-            outlets={outlets}
-            inventoryState={inventoryState}
-            onUpdateStock={onUpdateStock}
-            dispatchLogs={dispatchLogs}
-            onGoToKitchen={() => setActiveSubTab('kitchen')}
-            onGoToCourier={() => setActiveSubTab('courier')}
-          />
-        )}
-
-        {/* COURIER ACCESS */}
-        {currentSession && (isCourierStaff || (isAdmin && activeSubTab === 'courier')) && (
-          <CourierPortal
-            dispatchLogs={dispatchLogs}
-            onUpdateStatus={onUpdateCourierStatus}
-            onGoToDashboard={() => setActiveSubTab('matrix')}
-            onGoToKitchen={() => setActiveSubTab('kitchen')}
-          />
-        )}
       </div>
     </div>
   );

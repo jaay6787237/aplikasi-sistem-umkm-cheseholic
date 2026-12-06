@@ -83,10 +83,10 @@ export const INITIAL_DISPATCH_LOGS: StockDispatchLog[] = [
     fromOutletOrKitchen: 'Dapur Utama Central Kedaton',
     targetOutletId: 'kedaton',
     targetOutletName: 'Outlet Kedaton',
-    courierName: 'Kurir Supri (Internal Armada 01)',
-    courierPhone: '0812-9876-1100',
+    courierName: 'Driver Online (GoSend Instant)',
+    courierPhone: 'Via Aplikasi Gojek',
     status: 'Selesai & Diterima',
-    notes: 'Kirim batch pagi freshly baked',
+    notes: 'Kirim batch pagi freshly baked via driver online',
   },
   {
     id: 'TRX-102',
@@ -96,10 +96,10 @@ export const INITIAL_DISPATCH_LOGS: StockDispatchLog[] = [
     fromOutletOrKitchen: 'Dapur Utama Central Kedaton',
     targetOutletId: 'pahoman',
     targetOutletName: 'Outlet Pahoman',
-    courierName: 'Kurir Andi (Internal Armada 02)',
-    courierPhone: '0813-4455-6677',
+    courierName: 'Driver Online (GrabExpress Instant)',
+    courierPhone: 'Via Aplikasi Grab',
     status: 'Dalam Perjalanan',
-    notes: 'Restok darurat varian habiss',
+    notes: 'Restok darurat varian habis via driver online',
   },
   {
     id: 'TRX-103',
@@ -109,16 +109,16 @@ export const INITIAL_DISPATCH_LOGS: StockDispatchLog[] = [
     fromOutletOrKitchen: 'Dapur Utama Central Kedaton',
     targetOutletId: 'korpri',
     targetOutletName: 'Outlet Korpri',
-    courierName: 'Kurir Supri (Internal Armada 01)',
-    courierPhone: '0812-9876-1100',
+    courierName: 'Driver Online (GoSend Instant)',
+    courierPhone: 'Via Aplikasi Gojek',
     status: 'Disiapkan',
-    notes: 'Sedang dikemas dalam thermal box',
+    notes: 'Sedang dikemas dalam thermal box untuk driver online',
   },
 ];
 
-export const COURIER_OPTIONS = [
-  { id: 'c1', name: 'Kurir Supri (Armada 01)', phone: '0812-9876-1100', vehicle: 'Motor Thermal Box' },
-  { id: 'c2', name: 'Kurir Andi (Armada 02)', phone: '0813-4455-6677', vehicle: 'Motor Thermal Box' },
-  { id: 'c3', name: 'Kurir Rudi (Express Van)', phone: '0857-1122-8899', vehicle: 'Mobil Blind Van' },
-  { id: 'c4', name: 'GoSend / GrabExpress (Instant Ojol)', phone: 'Via App Driver', vehicle: 'Kurir Instan Ojol' },
+export const ONLINE_DRIVER_OPTIONS = [
+  { id: 'drv-gosend', name: 'Driver Online (GoSend Instant)', phone: 'Via Aplikasi Gojek', vehicle: 'Ojol Instant Motor' },
+  { id: 'drv-grab', name: 'Driver Online (GrabExpress Instant)', phone: 'Via Aplikasi Grab', vehicle: 'Ojol Instant Motor' },
+  { id: 'drv-maxim', name: 'Driver Online (Maxim Delivery)', phone: 'Via Aplikasi Maxim', vehicle: 'Ojol Instant Motor' },
+  { id: 'drv-lalamove', name: 'Driver Online (Lalamove Car/Van)', phone: 'Via Aplikasi Lalamove', vehicle: 'Mobil / Blind Van Online' },
 ];

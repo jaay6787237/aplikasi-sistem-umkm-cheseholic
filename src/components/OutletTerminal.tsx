@@ -80,7 +80,7 @@ export function OutletTerminal({
       onUpdateCourierStatus(log.id, 'Selesai & Diterima');
       playOrderNotificationSound();
       setReceiptSuccessMsg(
-        `Pasokan +${log.quantity} box ${log.productName} dari Kurir (${log.courierName}) BERHASIL DITERIMA! Stok ${currentOutlet.name} telah bertambah.`
+        `Pasokan +${log.quantity} box ${log.productName} via ${log.courierName} BERHASIL DITERIMA! Stok ${currentOutlet.name} telah bertambah.`
       );
       setTimeout(() => setReceiptSuccessMsg(null), 6000);
     }
@@ -161,10 +161,10 @@ export function OutletTerminal({
             <span className="material-symbols-outlined text-[#FFC700] text-2xl">local_shipping</span>
             <div>
               <h2 className="font-headline font-extrabold text-base text-white">
-                Pasokan Stok Masuk dari Kurir / Dapur Utama
+                Pasokan Stok Masuk dari Dapur Utama (Driver Online)
               </h2>
               <p className="text-xs text-blue-200">
-                Konfirmasi ketika kurir telah tiba di outlet {currentOutlet.name} membawa pasokan box
+                Konfirmasi ketika driver online telah tiba di outlet {currentOutlet.name} membawa pasokan box
               </p>
             </div>
           </div>
@@ -187,7 +187,7 @@ export function OutletTerminal({
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-500 text-white font-headline">
-                      🚚 {log.status}
+                      🛵 {log.status}
                     </span>
                     <span className="text-xs font-mono font-bold text-gray-500">Log #{log.id}</span>
                     <span className="text-xs text-gray-400">• {log.timestamp}</span>
@@ -199,7 +199,7 @@ export function OutletTerminal({
 
                   <div className="text-xs text-gray-600 flex flex-wrap items-center gap-2">
                     <span>Pengirim: <b>{log.fromOutletOrKitchen}</b></span>
-                    <span>• Kurir: <b>{log.courierName} ({log.courierPhone})</b></span>
+                    <span>• Driver Online: <b>{log.courierName} ({log.courierPhone})</b></span>
                   </div>
                   {log.notes && (
                     <p className="text-[11px] text-amber-900 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200 inline-block mt-1">
@@ -215,7 +215,7 @@ export function OutletTerminal({
                   className="w-full sm:w-auto py-3 px-5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-headline font-black text-xs sm:text-sm shadow-lg hover:shadow-xl active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-2 shrink-0 border border-emerald-300"
                 >
                   <span className="material-symbols-outlined text-xl">verified</span>
-                  <span>Konfirmasi Pasokan Stok Sudah Diterima ✓</span>
+                  <span>Barang Sudah Diterima ✓</span>
                 </button>
               </div>
             ))}

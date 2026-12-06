@@ -1,412 +1,669 @@
 import React, { useState } from 'react';
 import { Product, Outlet, formatRupiah } from '../utils/orderCalculator';
-import { VariantStock, getStockStatusLevel, calculateOutletTotalStock, calculateLowStockAlertCount } from '../utils/inventoryManager';
-import { StockDispatchLog } from '../utils/inventoryManager';
+import { VariantStock, StockDispatchLog, DispatchStatus } from '../utils/inventoryManager';
+import { DirectOrder, OrderStatus } from '../utils/orderManager';
+import {
+  filterOrdersByBranch,
+  getBranchInventoryRows,
+  buildRestockListItems,
+  findOutletByBranchId,
+  getPendingDispatchesForBranch,
+} from '../utils/branchFilter';
 
 interface AdminDashboardProps {
   products: Product[];
   outlets: Outlet[];
+  activeBranchId: string;
+  orders: DirectOrder[];
+  onUpdateOrderStatus: (orderId: string, newStatus: OrderStatus) => void;
   inventoryState: Record<string, Record<string, VariantStock>>;
   onUpdateStock: (outletId: string, productId: string, newStock: number) => void;
   dispatchLogs: StockDispatchLog[];
-  onGoToKitchen: () => void;
-  onGoToCourier: () => void;
+  onConfirmStockReceived?: (logId: string, newStatus: DispatchStatus) => void;
+  readOnlyMonitoring?: boolean;
 }
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   products,
   outlets,
+  activeBranchId,
+  orders,
+  onUpdateOrderStatus,
   inventoryState,
   onUpdateStock,
   dispatchLogs,
-  onGoToKitchen,
-  onGoToCourier,
+  onConfirmStockReceived,
+  readOnlyMonitoring = false,
 }) => {
-  const [selectedOutletId, setSelectedOutletId] = useState<string>('all');
-  const [stockFilter, setStockFilter] = useState<'all' | 'alert'>('all');
+  const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | OrderStatus>('all');
+  const [inventoryFilter, setInventoryFilter] = useState<'all' | 'restock'>('all');
+  const [isRestockModalOpen, setIsRestockModalOpen] = useState<boolean>(false);
+  const [confirmedReceiptFeedback, setConfirmedReceiptFeedback] = useState<string | null>(null);
+  const [recentIncrement, setRecentIncrement] = useState<{
+    productName: string;
+    quantity: number;
+  } | null>(null);
 
-  // Compute overall stats
-  let totalBoxesInAllOutlets = 0;
-  let totalAlertItemsCount = 0;
-  let totalOutStockItemsCount = 0;
+  const activeOutlet = findOutletByBranchId(outlets, activeBranchId) || outlets[0];
+  const branchOrders = filterOrdersByBranch(orders, activeOutlet.id);
+  const filteredOrders =
+    orderStatusFilter === 'all'
+      ? branchOrders
+      : branchOrders.filter((o) => o.status === orderStatusFilter);
 
-  outlets.forEach((o) => {
-    const stocks = inventoryState[o.id] || {};
-    totalBoxesInAllOutlets += calculateOutletTotalStock(stocks);
-    totalAlertItemsCount += calculateLowStockAlertCount(stocks);
+  const inventoryRows = getBranchInventoryRows(products, inventoryState, activeOutlet.id);
+  const displayedInventory =
+    inventoryFilter === 'restock'
+      ? inventoryRows.filter((row) => row.status !== 'In Stock')
+      : inventoryRows;
 
-    Object.values(stocks).forEach((v) => {
-      if (v.stock === 0) totalOutStockItemsCount++;
-    });
-  });
+  const restockItems = buildRestockListItems(products, inventoryState, activeOutlet.id);
+  const totalBranchBoxes = inventoryRows.reduce((sum, row) => sum + row.stock, 0);
+  const totalRestockNeeded = restockItems.reduce((sum, row) => sum + row.restockNeeded, 0);
+
+  const pendingDispatches = getPendingDispatchesForBranch(dispatchLogs, activeOutlet.id);
+
+  const handleConfirmStockReceived = (log: StockDispatchLog) => {
+    if (log.status === 'Selesai & Diterima') return;
+    if (onConfirmStockReceived) {
+      onConfirmStockReceived(log.id, 'Selesai & Diterima');
+    }
+    setRecentIncrement({ productName: log.productName, quantity: log.quantity });
+    setConfirmedReceiptFeedback(
+      `Success: Barang sudah diterima! (+${log.quantity} Box ${log.productName} ditambahkan ke stok & antrian ${log.id} dihapus)`
+    );
+    setTimeout(() => setRecentIncrement(null), 5000);
+    setTimeout(() => setConfirmedReceiptFeedback(null), 6000);
+  };
 
   return (
-    <div className="flex flex-col w-full pb-28 max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
-      {/* Header Banner */}
-      <div className="bg-[#311309] text-white rounded-3xl p-5 sm:p-7 shadow-xl border border-[#FFC700]/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+    <div className="space-y-6">
+      {/* Top Branch Action Header */}
+      <div className="no-print bg-white rounded-2xl p-5 sm:p-6 border border-[#311309]/10 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFC700] text-[#311309] font-headline font-bold text-xs mb-2">
-            <span className="material-symbols-outlined text-sm">analytics</span>
-            <span>Dashboard Realtime Monitoring</span>
+          <div className="flex flex-wrap items-center gap-2">
+            {readOnlyMonitoring && (
+              <span
+                data-testid="readonly-monitoring-banner"
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#311309] text-[#FFCC00] font-headline font-bold text-[10px] uppercase tracking-wider"
+              >
+                <span className="material-symbols-outlined text-xs">visibility</span>
+                Mode Monitoring Staf Pusat • Read-Only
+              </span>
+            )}
+            <span className="font-headline font-bold text-xs uppercase tracking-widest text-[#EA580C]">
+              {readOnlyMonitoring ? 'Monitoring Cabang' : 'Outlet Admin Dashboard'} • Cabang {activeOutlet.name.replace('Outlet ', '')}
+            </span>
           </div>
-          <h1 className="font-headline font-extrabold text-2xl sm:text-3xl text-[#FFC700] tracking-tight">
-            Dashboard Management Stok Outlet
+          <h1
+            data-testid="active-branch-heading"
+            className="font-headline font-black text-2xl sm:text-3xl text-[#311309] tracking-tight mt-0.5"
+          >
+            {activeOutlet.name}
           </h1>
-          <p className="font-body text-xs sm:text-sm text-white/80 mt-1 max-w-xl">
-            Pantau ketersediaan varian cheesecake di 5 outlet Bandar Lampung secara real-time, beri penyesuaian stok, dan koordinasikan pengiriman dengan Tim Produksi Dapur &amp; Kurir.
+          <p className="font-body text-xs sm:text-sm text-[#5C4033] mt-1">
+            {activeOutlet.address} • Hours: {activeOutlet.hours}
           </p>
         </div>
 
-        {/* Action Shortcuts */}
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={onGoToKitchen}
-            className="px-4 py-2.5 bg-[#8B4F2F] hover:bg-[#6E381A] text-white rounded-xl font-headline font-bold text-xs flex items-center gap-1.5 shadow-md active:scale-95 transition-all cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-base">cookie</span>
-            <span>Input Tim Produksi</span>
-          </button>
+        <button
+          type="button"
+          data-testid="print-restock-btn"
+          onClick={() => setIsRestockModalOpen(true)}
+          className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded-xl font-headline font-extrabold text-xs sm:text-sm shadow-sm active:scale-95 transition-all cursor-pointer shrink-0"
+        >
+          <span className="material-symbols-outlined text-lg">print</span>
+          <span>Cetak Daftar Restok</span>
+        </button>
+      </div>
 
-          <button
-            type="button"
-            onClick={onGoToCourier}
-            className="px-4 py-2.5 bg-[#25D366] hover:bg-[#20BD5A] text-white rounded-xl font-headline font-bold text-xs flex items-center gap-1.5 shadow-md active:scale-95 transition-all cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-base">two_wheeler</span>
-            <span>Portal Kurir &amp; Logistics</span>
-          </button>
+      {/* 3 Branch KPI Cards */}
+      <div className="no-print grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="bg-white rounded-2xl p-4 border border-[#311309]/10 shadow-xs">
+          <span className="font-headline font-bold text-xs uppercase tracking-wider text-[#5C4033]">
+            Branch Live Orders
+          </span>
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className="font-headline font-black text-3xl text-[#311309] tabular-nums">
+              {branchOrders.length}
+            </span>
+            <span className="text-xs text-[#5C4033] font-medium">orders in queue</span>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl p-4 border border-[#311309]/10 shadow-xs">
+          <span className="font-headline font-bold text-xs uppercase tracking-wider text-[#5C4033]">
+            Branch Physical Stock
+          </span>
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className="font-headline font-black text-3xl text-[#311309] tabular-nums">
+              {totalBranchBoxes}
+            </span>
+            <span className="text-xs text-[#5C4033] font-medium">boxes available</span>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl p-4 border border-[#311309]/10 shadow-xs">
+          <span className="font-headline font-bold text-xs uppercase tracking-wider text-[#5C4033]">
+            Variants Needing Restock
+          </span>
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className="font-headline font-black text-3xl text-[#EA580C] tabular-nums">
+              {restockItems.length}
+            </span>
+            <span className="text-xs text-[#5C4033] font-medium tabular-nums">
+              ({totalRestockNeeded} boxes to par)
+            </span>
+          </div>
         </div>
       </div>
 
-      {/* KPI METRICS STRIP */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-        {/* Metric 1 */}
-        <div className="bg-white rounded-2xl p-4 shadow-sm border border-[#D2C5AB]/40 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-[#4F4632]">
-            <span className="font-headline font-bold text-xs uppercase">Total Stok Fisik</span>
-            <span className="material-symbols-outlined text-[#8B4F2F]">inventory_2</span>
+      {/* SUCCESS ANIMATION FEEDBACK AFTER CLICKING "BARANG SUDAH DITERIMA" */}
+      {confirmedReceiptFeedback && (
+        <div
+          data-testid="stock-confirmed-toast"
+          role="status"
+          className="no-print bg-emerald-600 text-white rounded-2xl p-4 shadow-md flex items-center gap-3 animate-pulse"
+        >
+          <span className="material-symbols-outlined text-2xl shrink-0">task_alt</span>
+          <p className="font-headline font-bold text-xs sm:text-sm">{confirmedReceiptFeedback}</p>
+        </div>
+      )}
+
+      {/* INBOUND RECEIPT PANEL (ONLINE DRIVER DELIVERIES + BARANG SUDAH DITERIMA INDICATOR) */}
+      <section
+        data-testid="branch-pending-requests"
+        className="no-print bg-white rounded-2xl p-5 sm:p-6 border border-[#311309]/10 shadow-xs space-y-4"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#311309]/10">
+          <div>
+            <h2 className="font-headline font-black text-lg sm:text-xl text-[#311309]">
+              Penerimaan Stok Masuk (Driver Online) — {activeOutlet.name.replace('Outlet ', '')}
+            </h2>
+            <p className="font-body text-xs text-[#5C4033]">
+              Pengiriman dari Dapur Utama dikirim menggunakan <strong>Driver Online</strong>. Klik tombol <strong>Barang Sudah Diterima</strong> sebagai indikator barang fisik telah sampai di outlet.
+            </p>
           </div>
-          <div className="mt-2">
-            <span className="font-headline font-extrabold text-2xl sm:text-3xl text-[#311309]">
-              {totalBoxesInAllOutlets}
-            </span>
-            <span className="text-xs font-body text-[#4F4632] ml-1">Box Bar</span>
-          </div>
-          <span className="text-[11px] text-[#25D366] font-semibold mt-1 flex items-center gap-0.5">
-            <span className="material-symbols-outlined text-xs">check_circle</span> Tersebar di 5 Outlet
+          <span className="font-mono-nums text-xs font-bold px-3 py-1 rounded-lg bg-[#FFF8E1] text-[#311309]">
+            {pendingDispatches.length} kiriman masuk
           </span>
         </div>
 
-        {/* Metric 2 */}
-        <div className="bg-white rounded-2xl p-4 shadow-sm border border-[#D2C5AB]/40 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-[#4F4632]">
-            <span className="font-headline font-bold text-xs uppercase">Peringatan Stok Menipis</span>
-            <span className="material-symbols-outlined text-[#964900]">warning</span>
+        {pendingDispatches.length === 0 ? (
+          <div className="py-6 text-center bg-[#FFFBEB] rounded-xl border border-[#311309]/10">
+            <span className="material-symbols-outlined text-2xl text-emerald-600">check_circle</span>
+            <p className="font-headline font-bold text-sm text-[#311309] mt-1">
+              Tidak ada kiriman stok menunggu di {activeOutlet.name}
+            </p>
+            <p className="font-body text-xs text-[#5C4033] mt-0.5">
+              Semua kiriman yang dikonfirmasi berstatus Diterima &amp; otomatis hilang dari antrian masuk.
+            </p>
           </div>
-          <div className="mt-2">
-            <span className="font-headline font-extrabold text-2xl sm:text-3xl text-[#964900]">
-              {totalAlertItemsCount}
-            </span>
-            <span className="text-xs font-body text-[#4F4632] ml-1">Item Alert</span>
-          </div>
-          <span className="text-[11px] text-[#964900] font-semibold mt-1">
-            Sisa &lt;= 5 box di outlet
-          </span>
-        </div>
-
-        {/* Metric 3 */}
-        <div className="bg-white rounded-2xl p-4 shadow-sm border border-[#D2C5AB]/40 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-[#4F4632]">
-            <span className="font-headline font-bold text-xs uppercase">Stok Habis (Kosong)</span>
-            <span className="material-symbols-outlined text-[#BA1A1A]">cancel</span>
-          </div>
-          <div className="mt-2">
-            <span className="font-headline font-extrabold text-2xl sm:text-3xl text-[#BA1A1A]">
-              {totalOutStockItemsCount}
-            </span>
-            <span className="text-xs font-body text-[#4F4632] ml-1">Varian 0 Box</span>
-          </div>
-          <button
-            type="button"
-            onClick={onGoToKitchen}
-            className="text-[11px] text-[#BA1A1A] font-bold hover:underline mt-1 text-left cursor-pointer"
-          >
-            + Minta Produksi Dapur
-          </button>
-        </div>
-
-        {/* Metric 4 */}
-        <div className="bg-white rounded-2xl p-4 shadow-sm border border-[#D2C5AB]/40 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-[#4F4632]">
-            <span className="font-headline font-bold text-xs uppercase">Status Pengiriman Kurir</span>
-            <span className="material-symbols-outlined text-[#25D366]">local_shipping</span>
-          </div>
-          <div className="mt-2">
-            <span className="font-headline font-extrabold text-2xl sm:text-3xl text-[#311309]">
-              {dispatchLogs.filter((l) => l.status !== 'Selesai & Diterima').length}
-            </span>
-            <span className="text-xs font-body text-[#4F4632] ml-1">Restok Aktif</span>
-          </div>
-          <button
-            type="button"
-            onClick={onGoToCourier}
-            className="text-[11px] text-[#25D366] font-bold hover:underline mt-1 text-left cursor-pointer"
-          >
-            Lihat Laporan Kurir &rarr;
-          </button>
-        </div>
-      </div>
-
-      {/* FILTER & SELECTOR STRIP */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-[#D2C5AB]/40 shadow-xs">
-        <div className="flex items-center gap-2 overflow-x-auto">
-          <span className="text-xs font-headline font-bold text-[#311309] shrink-0">
-            Pilih Outlet:
-          </span>
-          <button
-            type="button"
-            onClick={() => setSelectedOutletId('all')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-headline font-bold transition-all shrink-0 cursor-pointer ${
-              selectedOutletId === 'all'
-                ? 'bg-[#FFC700] text-[#311309] shadow-xs'
-                : 'bg-[#FFF1ED] text-[#4F4632] hover:bg-[#FFE9E3]'
-            }`}
-          >
-            Semua Outlet (5)
-          </button>
-          {outlets.map((o) => (
-            <button
-              key={o.id}
-              type="button"
-              onClick={() => setSelectedOutletId(o.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-headline font-bold transition-all shrink-0 cursor-pointer ${
-                selectedOutletId === o.id
-                  ? 'bg-[#FFC700] text-[#311309] shadow-xs'
-                  : 'bg-[#FFF1ED] text-[#4F4632] hover:bg-[#FFE9E3]'
-              }`}
-            >
-              {o.name.replace('Outlet ', '')}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0 border-t sm:border-t-0 pt-2 sm:pt-0">
-          <button
-            type="button"
-            onClick={() => setStockFilter(stockFilter === 'all' ? 'alert' : 'all')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-headline font-bold transition-all flex items-center gap-1 cursor-pointer ${
-              stockFilter === 'alert'
-                ? 'bg-[#FFEDE8] text-[#BA1A1A] border border-[#BA1A1A]/40'
-                : 'bg-[#FFF1ED] text-[#4F4632] border border-[#D2C5AB]/40'
-            }`}
-          >
-            <span className="material-symbols-outlined text-sm">warning</span>
-            <span>
-              {stockFilter === 'alert' ? 'Menampilkan: Menipis/Habis' : 'Filter Stok Alert'}
-            </span>
-          </button>
-        </div>
-      </div>
-
-      {/* STOCKS MATRIX TABLES / CARDS */}
-      <div className="space-y-6">
-        {outlets
-          .filter((o) => selectedOutletId === 'all' || selectedOutletId === o.id)
-          .map((outlet) => {
-            const outletStocks = inventoryState[outlet.id] || {};
-            const totalStock = calculateOutletTotalStock(outletStocks);
-            const alertCount = calculateLowStockAlertCount(outletStocks);
-
-            return (
-              <div
-                key={outlet.id}
-                className="bg-white rounded-3xl p-5 shadow-sm border border-[#D2C5AB]/40 space-y-4"
-              >
-                {/* Outlet Title Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#D2C5AB]/30">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-[#8B4F2F] text-white font-headline font-bold text-sm flex items-center justify-center shrink-0">
-                      {outlet.number}
+        ) : (
+          <div className="space-y-3">
+            {pendingDispatches.map((log) => {
+              const isInTransit = log.status === 'Dalam Perjalanan' || log.status === 'Tiba di Outlet';
+              return (
+                <div
+                  key={log.id}
+                  data-testid={`pending-stock-request-${log.id}`}
+                  className={`p-4 rounded-xl border-2 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-colors ${
+                    isInTransit
+                      ? 'border-[#EA580C] bg-orange-50/50'
+                      : 'border-[#FFCC00] bg-[#FFFDF7]'
+                  }`}
+                >
+                  <div className="space-y-2 flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono-nums font-bold text-xs text-[#311309]">
+                        {log.id}
+                      </span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-md font-headline font-bold text-[11px] ${
+                          isInTransit
+                            ? 'bg-[#EA580C] text-white'
+                            : 'bg-[#FFCC00] text-[#311309]'
+                        }`}
+                      >
+                        {isInTransit ? 'Dikirim Driver Online' : log.status}
+                      </span>
+                      <span className="text-xs text-[#5C4033]">{log.timestamp}</span>
                     </div>
-                    <div>
-                      <h3 className="font-headline font-bold text-base text-[#311309]">
-                        {outlet.name}
-                      </h3>
-                      <span className="font-body text-xs text-[#4F4632]">
-                        {outlet.location} ({outlet.hours})
+
+                    <p className="font-headline font-extrabold text-sm sm:text-base text-[#311309]">
+                      +{log.quantity} Box {log.productName}
+                    </p>
+                    <p className="font-body text-xs text-[#5C4033]">
+                      Pengirim: <strong className="text-[#311309]">{log.fromOutletOrKitchen}</strong> • Driver Online: <strong className="text-[#311309]">{log.courierName}</strong>
+                    </p>
+
+                    {/* Live Progress Indicator */}
+                    <div className="flex items-center gap-2 text-[11px] font-headline font-bold pt-1">
+                      <span className="text-emerald-700">1. Disiapkan Dapur</span>
+                      <span className="text-[#5C4033]">&rarr;</span>
+                      <span className={isInTransit ? 'text-emerald-700' : 'text-[#EA580C]'}>
+                        2. Dikirim Driver Online
+                      </span>
+                      <span className="text-[#5C4033]">&rarr;</span>
+                      <span className="text-[#EA580C]">
+                        3. Konfirmasi Outlet
                       </span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="px-3 py-1 rounded-full text-xs font-headline font-bold bg-[#FFF1ED] text-[#8B4F2F]">
-                      Total: {totalStock} Box Available
-                    </span>
-                    {alertCount > 0 ? (
-                      <span className="px-3 py-1 rounded-full text-xs font-headline font-bold bg-[#FFEDE8] text-[#BA1A1A] animate-pulse">
-                        ⚠️ {alertCount} Varian Butuh Restok
+                  <div className="flex flex-col items-stretch lg:items-end gap-1.5 shrink-0">
+                    {readOnlyMonitoring ? (
+                      <span className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#FFF8E1] border border-[#311309]/15 text-[#5C4033] font-headline font-bold text-xs">
+                        <span className="material-symbols-outlined text-sm">visibility</span>
+                        <span>Monitoring • Aksi Khusus Staf Outlet</span>
                       </span>
                     ) : (
-                      <span className="px-3 py-1 rounded-full text-xs font-headline font-bold bg-[#E7FFDB] text-[#25D366]">
-                        ✅ Stok Aman
-                      </span>
+                      <>
+                        <button
+                          type="button"
+                          data-testid={`confirm-stock-received-${log.id}`}
+                          onClick={() => handleConfirmStockReceived(log)}
+                          className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl font-headline font-extrabold text-xs sm:text-sm bg-[#EA580C] hover:bg-[#C2410C] text-white shadow-md active:scale-95 cursor-pointer transition-all"
+                        >
+                          <span className="material-symbols-outlined text-lg">verified</span>
+                          <span>Barang Sudah Diterima</span>
+                        </button>
+                        <span className="text-[11px] font-body text-[#5C4033] text-center lg:text-right">
+                          Klik sebagai indikator stok telah diterima di outlet
+                        </span>
+                      </>
                     )}
                   </div>
                 </div>
-
-                {/* Grid of Variants Stock Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                  {products
-                    .filter((product) => {
-                      if (stockFilter === 'alert') {
-                        const sItem = outletStocks[product.id];
-                        if (!sItem) return false;
-                        return getStockStatusLevel(sItem.stock, sItem.minAlertThreshold) !== 'Melimpah';
-                      }
-                      return true;
-                    })
-                    .map((product) => {
-                      const stockItem = outletStocks[product.id] || {
-                        productId: product.id,
-                        stock: 0,
-                        minAlertThreshold: 5,
-                        maxCapacity: 30,
-                      };
-
-                      const level = getStockStatusLevel(stockItem.stock, stockItem.minAlertThreshold);
-
-                      return (
-                        <div
-                          key={product.id}
-                          className={`p-3 rounded-2xl border flex items-center justify-between gap-2 transition-all ${
-                            level === 'Habis'
-                              ? 'bg-[#FFEDE8]/90 border-[#BA1A1A]/40'
-                              : level === 'Menipis'
-                              ? 'bg-[#FFF8F6] border-[#964900]/30'
-                              : 'bg-white border-[#D2C5AB]/30'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <img
-                              src={product.image}
-                              alt={product.name}
-                              className="w-10 h-10 rounded-lg object-cover bg-[#FFF1ED] shrink-0 shadow-xs"
-                            />
-                            <div className="min-w-0">
-                              <span className="font-headline font-bold text-xs sm:text-sm text-[#311309] truncate block">
-                                {product.name}
-                              </span>
-                              <div className="flex items-center gap-1 mt-0.5">
-                                {level === 'Habis' ? (
-                                  <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-[#BA1A1A] text-white">
-                                    STOK KOSONG
-                                  </span>
-                                ) : level === 'Menipis' ? (
-                                  <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-[#964900] text-white">
-                                    MENIPIS ({stockItem.stock} Box)
-                                  </span>
-                                ) : (
-                                  <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-[#25D366] text-white">
-                                    READY ({stockItem.stock} Box)
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Incrementor Buttons */}
-                          <div className="flex items-center gap-1 shrink-0 bg-white p-1 rounded-full border border-black/10 shadow-xs">
-                            <button
-                              type="button"
-                              onClick={() => onUpdateStock(outlet.id, product.id, Math.max(0, stockItem.stock - 1))}
-                              className="w-6 h-6 rounded-full bg-[#FFF1ED] hover:bg-[#FFE9E3] text-[#311309] flex items-center justify-center text-xs font-bold active:scale-90 transition-transform cursor-pointer"
-                              title="Kurangi stok"
-                            >
-                              -
-                            </button>
-                            <span className="font-headline font-bold text-xs w-5 text-center text-[#311309]">
-                              {stockItem.stock}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => onUpdateStock(outlet.id, product.id, stockItem.stock + 1)}
-                              className="w-6 h-6 rounded-full bg-[#8B4F2F] text-white flex items-center justify-center text-xs font-bold active:scale-90 transition-transform cursor-pointer"
-                              title="Tambah stok"
-                            >
-                              +
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                </div>
-              </div>
-            );
-          })}
-      </div>
-
-      {/* DISPATCH LOGS HISTORY TABLE */}
-      <div className="bg-white rounded-3xl p-5 shadow-sm border border-[#D2C5AB]/40 space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-[#8B4F2F] text-xl">history</span>
-            <h3 className="font-headline font-bold text-base sm:text-lg text-[#311309]">
-              Riwayat Pengiriman Stok Tim Produksi &amp; Kurir
-            </h3>
+              );
+            })}
           </div>
-          <button
-            type="button"
-            onClick={onGoToKitchen}
-            className="text-xs font-bold text-[#8B4F2F] hover:underline cursor-pointer"
-          >
-            + Kirim Stok Baru
-          </button>
+        )}
+      </section>
+
+      {/* LIVE INVENTORY PANEL (BRANCH-FILTERED WITH REORDER POINTS) */}
+      <section
+        data-testid="branch-inventory-table"
+        className="no-print bg-white rounded-2xl p-5 sm:p-6 border border-[#311309]/10 shadow-xs space-y-4"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#311309]/10">
+          <div>
+            <h2 className="font-headline font-black text-lg sm:text-xl text-[#311309]">
+              Live Inventory — {activeOutlet.name.replace('Outlet ', '')}
+            </h2>
+            <p className="font-body text-xs text-[#5C4033]">
+              Real-time stock limits, reorder points, and par targets strictly for {activeOutlet.name}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setInventoryFilter('all')}
+              className={`px-3 py-1.5 rounded-lg font-headline font-bold text-xs cursor-pointer transition-colors ${
+                inventoryFilter === 'all'
+                  ? 'bg-[#311309] text-[#FFCC00]'
+                  : 'bg-[#FFF8E1] text-[#311309]'
+              }`}
+            >
+              All Variants ({inventoryRows.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setInventoryFilter('restock')}
+              className={`px-3 py-1.5 rounded-lg font-headline font-bold text-xs cursor-pointer transition-colors ${
+                inventoryFilter === 'restock'
+                  ? 'bg-[#EA580C] text-white'
+                  : 'bg-[#FFF8E1] text-[#311309]'
+              }`}
+            >
+              Low / Empty ({restockItems.length})
+            </button>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs font-body">
+          <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="bg-[#FFF1ED] text-[#311309] font-headline font-bold border-b border-[#D2C5AB]/40">
-                <th className="p-3">ID TRX</th>
-                <th className="p-3">Waktu</th>
-                <th className="p-3">Varian Kue</th>
-                <th className="p-3">Jumlah</th>
-                <th className="p-3">Tujuan Outlet</th>
-                <th className="p-3">Kurir Pengirim</th>
-                <th className="p-3">Status</th>
+              <tr className="border-b border-[#311309]/15 text-xs font-headline font-extrabold uppercase tracking-wider text-[#5C4033]">
+                <th className="py-3 pr-4">Flavor / Material</th>
+                <th className="py-3 px-3">Category</th>
+                <th className="py-3 px-3 text-right">Stock Qty</th>
+                <th className="py-3 px-3 text-right">Reorder Point</th>
+                <th className="py-3 px-3 text-right">Par Capacity</th>
+                <th className="py-3 px-3">Status</th>
+                <th className="py-3 pl-3 text-right">
+                  {readOnlyMonitoring ? 'Monitoring' : 'Quick Adjust'}
+                </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#D2C5AB]/20">
-              {dispatchLogs.map((log) => (
-                <tr key={log.id} className="hover:bg-[#FFF8F6]">
-                  <td className="p-3 font-headline font-bold text-[#8B4F2F]">{log.id}</td>
-                  <td className="p-3 text-[#4F4632]">{log.timestamp}</td>
-                  <td className="p-3 font-bold text-[#311309]">{log.productName}</td>
-                  <td className="p-3 font-headline font-extrabold text-[#311309]">
-                    {log.quantity} Box
-                  </td>
-                  <td className="p-3 font-semibold text-[#311309]">{log.targetOutletName}</td>
-                  <td className="p-3 text-[#4F4632]">{log.courierName}</td>
-                  <td className="p-3">
-                    <span
-                      className={`px-2.5 py-1 rounded-full text-[10px] font-headline font-bold ${
-                        log.status === 'Selesai & Diterima'
-                          ? 'bg-[#E7FFDB] text-[#25D366]'
-                          : log.status === 'Dalam Perjalanan'
-                          ? 'bg-[#FFC700] text-[#311309]'
-                          : 'bg-[#FFE9E3] text-[#8B4F2F]'
-                      }`}
-                    >
-                      {log.status}
-                    </span>
-                  </td>
-                </tr>
-              ))}
+            <tbody className="divide-y divide-[#311309]/10">
+              {displayedInventory.map((row) => {
+                const isJustIncremented =
+                  recentIncrement !== null &&
+                  row.productName.toLowerCase() === recentIncrement.productName.toLowerCase();
+
+                return (
+                  <tr
+                    key={row.productId}
+                    data-testid={`inventory-row-${row.productId}`}
+                    className={`transition-colors duration-500 ${
+                      isJustIncremented ? 'bg-emerald-100/90 animate-pulse' : 'hover:bg-[#FFFDF5]'
+                    }`}
+                  >
+                    <td className="py-3 pr-4 font-headline font-bold text-[#311309]">
+                      <div className="flex items-center gap-2">
+                        <span>{row.productName}</span>
+                        {isJustIncremented && recentIncrement && (
+                          <span className="px-2 py-0.5 rounded-md bg-emerald-600 text-white font-mono-nums text-[10px] font-black">
+                            +{recentIncrement.quantity} box
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="py-3 px-3 text-xs uppercase tracking-wide text-[#5C4033] font-medium">
+                      {row.category}
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono-nums font-bold text-[#311309]">
+                      {row.stock} box
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono-nums text-xs font-semibold text-[#5C4033]">
+                      {row.minAlertThreshold} box
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono-nums text-xs text-[#5C4033]">
+                      {row.maxCapacity} box
+                    </td>
+                    <td className="py-3 px-3">
+                      <span
+                        className={`inline-block px-2.5 py-0.5 rounded-md font-headline font-bold text-[11px] ${
+                          row.status === 'Out of Stock'
+                            ? 'bg-amber-900 text-white'
+                            : row.status === 'Low Stock'
+                            ? 'bg-[#FFCC00] text-[#311309]'
+                            : 'bg-emerald-100 text-emerald-800'
+                        }`}
+                      >
+                        {row.status}
+                      </span>
+                    </td>
+                    <td className="py-3 pl-3 text-right">
+                      {readOnlyMonitoring ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FFF8E1] border border-[#311309]/10 font-mono-nums text-xs font-bold text-[#5C4033]">
+                          Read-Only
+                        </span>
+                      ) : (
+                        <div className="inline-flex items-center gap-1.5 bg-[#FFF8E1] p-1 rounded-lg border border-[#311309]/15">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateStock(activeOutlet.id, row.productId, Math.max(0, row.stock - 1))
+                            }
+                            className="w-6 h-6 rounded-md bg-white text-[#311309] font-bold text-xs hover:bg-stone-100 cursor-pointer"
+                            aria-label={`Decrease stock for ${row.productName}`}
+                          >
+                            -
+                          </button>
+                          <span className="font-mono-nums font-bold text-xs w-6 text-center text-[#311309]">
+                            {row.stock}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateStock(activeOutlet.id, row.productId, row.stock + 1)
+                            }
+                            className="w-6 h-6 rounded-md bg-[#EA580C] text-white font-bold text-xs hover:bg-[#C2410C] cursor-pointer"
+                            aria-label={`Increase stock for ${row.productName}`}
+                          >
+                            +
+                          </button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
+
+      {/* LIVE ORDERS FEED (BRANCH-FILTERED) */}
+      <section
+        data-testid="live-orders-feed"
+        className="no-print bg-white rounded-2xl p-5 sm:p-6 border border-[#311309]/10 shadow-xs space-y-4"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#311309]/10">
+          <div>
+            <h2 className="font-headline font-black text-lg sm:text-xl text-[#311309]">
+              Live Orders — {activeOutlet.name.replace('Outlet ', '')}
+            </h2>
+            <p className="font-body text-xs text-[#5C4033]">
+              Filtered strictly for {activeOutlet.name}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            {(['all', 'Baru', 'Diproses', 'Siap', 'Selesai'] as const).map((status) => (
+              <button
+                key={status}
+                type="button"
+                onClick={() => setOrderStatusFilter(status)}
+                className={`px-3 py-1.5 rounded-lg font-headline font-bold text-xs shrink-0 transition-colors cursor-pointer ${
+                  orderStatusFilter === status
+                    ? 'bg-[#311309] text-[#FFCC00]'
+                    : 'bg-[#FFF8E1] text-[#311309] hover:bg-[#FFCC00]/40'
+                }`}
+              >
+                {status === 'all' ? `All (${branchOrders.length})` : status}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {filteredOrders.length === 0 ? (
+          <div className="py-10 text-center bg-[#FFFBEB] rounded-xl border border-[#311309]/10">
+            <span className="material-symbols-outlined text-3xl text-[#5C4033]/50">inbox</span>
+            <p className="font-headline font-bold text-sm text-[#311309] mt-1">
+              No live orders for {activeOutlet.name}
+            </p>
+            <p className="font-body text-xs text-[#5C4033] mt-0.5">
+              Orders checked out for this branch appear here immediately.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {filteredOrders.map((order, idx) => (
+              <div
+                key={`${order.id}-${idx}`}
+                data-testid={`live-order-card-${order.id}`}
+                className="p-4 rounded-xl border border-[#311309]/15 bg-[#FFFDF7] flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+              >
+                <div className="space-y-1.5 flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono-nums font-bold text-sm text-[#311309]">
+                      {order.id}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-md font-headline font-bold text-[11px] uppercase ${
+                        order.status === 'Baru'
+                          ? 'bg-[#EA580C] text-white'
+                          : order.status === 'Diproses'
+                          ? 'bg-[#FFCC00] text-[#311309]'
+                          : order.status === 'Siap'
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-stone-200 text-[#311309]'
+                      }`}
+                    >
+                      {order.status}
+                    </span>
+                    <span className="text-xs text-[#5C4033] font-medium">
+                      {order.outletName} • {order.createdAt}
+                    </span>
+                  </div>
+
+                  <p className="font-body text-sm font-bold text-[#311309]">
+                    {order.customerName}{' '}
+                    <span className="font-normal text-xs text-[#5C4033]">
+                      ({order.customerPhone}) • {order.deliveryMode === 'delivery' ? 'Delivery' : 'Pickup'} • {order.paymentMethod}
+                    </span>
+                  </p>
+
+                  <p className="font-body text-xs text-[#5C4033]">
+                    {order.items.map((it) => `${it.qty}× ${it.productName}`).join(', ')}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between lg:justify-end gap-4 shrink-0">
+                  <span className="font-mono-nums font-extrabold text-base text-[#311309]">
+                    {formatRupiah(order.totalPrice)}
+                  </span>
+
+                  {!readOnlyMonitoring && order.status === 'Baru' && (
+                    <button
+                      type="button"
+                      onClick={() => onUpdateOrderStatus(order.id, 'Diproses')}
+                      className="px-3.5 py-2 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded-lg font-headline font-bold text-xs cursor-pointer transition-colors"
+                    >
+                      Process Order
+                    </button>
+                  )}
+                  {!readOnlyMonitoring && order.status === 'Diproses' && (
+                    <button
+                      type="button"
+                      onClick={() => onUpdateOrderStatus(order.id, 'Siap')}
+                      className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-headline font-bold text-xs cursor-pointer transition-colors"
+                    >
+                      Mark Ready
+                    </button>
+                  )}
+                  {!readOnlyMonitoring && order.status === 'Siap' && (
+                    <button
+                      type="button"
+                      onClick={() => onUpdateOrderStatus(order.id, 'Selesai')}
+                      className="px-3.5 py-2 bg-[#311309] hover:bg-[#4A1D0F] text-[#FFCC00] rounded-lg font-headline font-bold text-xs cursor-pointer transition-colors"
+                    >
+                      Complete
+                    </button>
+                  )}
+                  {readOnlyMonitoring && (
+                    <span className="px-2.5 py-1 rounded-lg bg-[#FFF8E1] border border-[#311309]/10 text-[11px] font-headline font-bold text-[#5C4033]">
+                      Monitoring
+                    </span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* PRINTABLE RESTOCK LIST MODAL */}
+      {isRestockModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="restock-modal-title"
+        >
+          <div className="print-only-sheet bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-[#311309]/15 overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="no-print bg-[#FFCC00] px-6 py-4 flex items-center justify-between border-b border-[#311309]/15">
+              <h3 id="restock-modal-title" className="font-headline font-black text-lg text-[#311309]">
+                Daftar Restok — {activeOutlet.name}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsRestockModalOpen(false)}
+                className="w-8 h-8 rounded-lg bg-white/85 hover:bg-white text-[#311309] flex items-center justify-center cursor-pointer"
+                aria-label="Close restock sheet"
+              >
+                <span className="material-symbols-outlined text-lg">close</span>
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#311309]/15">
+                <div>
+                  <span className="font-headline font-black text-xl text-[#311309] block">
+                    CHEESEHOLIC — DAFTAR RESTOK CABANG
+                  </span>
+                  <span className="text-xs text-[#5C4033]">
+                    Cabang: <strong>{activeOutlet.name}</strong> ({activeOutlet.address})
+                  </span>
+                </div>
+                <span className="font-mono-nums text-xs text-[#5C4033]">
+                  {new Date().toLocaleDateString('en-GB')}
+                </span>
+              </div>
+
+              {restockItems.length === 0 ? (
+                <div className="p-6 text-center bg-emerald-50 rounded-xl border border-emerald-200">
+                  <p className="font-headline font-bold text-sm text-emerald-900">
+                    All 12 flavors at {activeOutlet.name} are currently above minimum par threshold.
+                  </p>
+                </div>
+              ) : (
+                <table className="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b-2 border-[#311309] text-xs font-headline font-extrabold uppercase text-[#311309]">
+                      <th className="py-2 pr-3">Variant</th>
+                      <th className="py-2 px-3 text-right">On Hand</th>
+                      <th className="py-2 px-3 text-right">Par Target</th>
+                      <th className="py-2 pl-3 text-right">Restock Order</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-200">
+                    {restockItems.map((item) => (
+                      <tr key={item.productId}>
+                        <td className="py-2.5 pr-3 font-headline font-bold text-[#311309]">
+                          {item.productName}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono-nums text-[#5C4033]">
+                          {item.stock} box
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono-nums text-[#5C4033]">
+                          {item.maxCapacity} box
+                        </td>
+                        <td className="py-2.5 pl-3 text-right font-mono-nums font-extrabold text-[#EA580C]">
+                          +{item.restockNeeded} box
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="border-t-2 border-[#311309] font-headline font-black text-[#311309]">
+                      <td className="py-3" colSpan={3}>
+                        Total Boxes to Dispatch
+                      </td>
+                      <td className="py-3 text-right font-mono-nums text-[#EA580C]">
+                        +{totalRestockNeeded} box
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              )}
+            </div>
+
+            <div className="no-print px-6 py-4 bg-[#FFFBEB] border-t border-[#311309]/10 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setIsRestockModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-white border border-[#311309]/15 font-headline font-bold text-xs text-[#311309] cursor-pointer"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                data-testid="confirm-print-btn"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white font-headline font-extrabold text-xs cursor-pointer shadow-sm"
+              >
+                <span className="material-symbols-outlined text-base">print</span>
+                <span>Print Now</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

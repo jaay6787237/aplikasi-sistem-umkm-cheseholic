@@ -1,13 +1,18 @@
 import React, { useState } from 'react';
 import { Product, Outlet } from '../utils/orderCalculator';
+import { DessertImage } from './DessertImage';
+import { HalalIndonesiaLogo } from './HalalIndonesiaLogo';
+import { useParallax } from '../hooks/useParallax';
 
 interface MenuStorefrontScreenProps {
   products: Product[];
   outlets: Outlet[];
   cart: Record<string, number>;
   updateQty: (productId: string, delta: number) => void;
-  onGoToDirectOrder: () => void;
+  onOpenCheckoutDrawer: () => void;
   onGoToCabang: () => void;
+  onGoToAdmin: () => void;
+  isStaffLoggedIn?: boolean;
 }
 
 export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
@@ -15,488 +20,498 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
   outlets,
   cart,
   updateQty,
-  onGoToDirectOrder,
+  onOpenCheckoutDrawer,
   onGoToCabang,
+  onGoToAdmin,
+  isStaffLoggedIn = false,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState<string>('');
+  const {
+    rootRef,
+    bandRef,
+    tiltCardRef,
+    handleCardPointerMove,
+    handleCardPointerLeave,
+  } = useParallax();
 
   const filteredProducts = products.filter((item) => {
     const matchesCategory =
-      selectedCategory === 'all' ||
-      item.category === selectedCategory ||
-      (selectedCategory === 'best' && item.category === 'best') ||
-      (selectedCategory === 'choco' && item.category === 'choco') ||
-      (selectedCategory === 'cheese' && item.category === 'cheese') ||
-      (selectedCategory === 'coffee' && item.category === 'coffee');
+      selectedCategory === 'all' || item.category === selectedCategory;
 
+    const query = searchTerm.trim().toLowerCase();
     const matchesSearch =
-      item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.subtitle.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.description.toLowerCase().includes(searchTerm.toLowerCase());
+      !query ||
+      item.name.toLowerCase().includes(query) ||
+      item.subtitle.toLowerCase().includes(query) ||
+      item.description.toLowerCase().includes(query);
 
     return matchesCategory && matchesSearch;
   });
 
+  const scrollToGrid = () => {
+    const el = document.getElementById('dessert-catalog');
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const spotlightProducts = products.slice(0, 4);
+
   return (
-    <div className="flex flex-col w-full pb-24">
-      {/* Top Announce Trust Bar */}
-      <section className="bg-[#FFC700] text-[#311309] px-4 sm:px-6 py-2 border-b border-[#E5A800]">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <span className="material-symbols-outlined text-[#964900] text-lg shrink-0">
-              verified
+    <div ref={rootRef} className="flex flex-col w-full bg-[#FFCC00] min-h-screen overflow-x-clip">
+      {/* MULTI-LAYERED PARALLAX HERO SECTION ON BRIGHT YELLOW #FFCC00 */}
+      <section
+        data-testid="parallax-hero-stage"
+        className="relative w-full px-4 sm:px-6 pt-8 pb-12 border-b border-[#311309]/10 overflow-hidden"
+      >
+        {/* Ambient Depth Parallax Shapes (GPU Composited) */}
+        <div
+          aria-hidden="true"
+          className="parallax-layer pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#FFE169]/60"
+          style={{ transform: 'translate3d(0, var(--parallax-fast, 0px), 0)' }}
+        />
+        <div
+          aria-hidden="true"
+          className="parallax-layer pointer-events-none absolute -bottom-28 -left-16 w-72 h-72 rounded-full bg-[#F59E0B]/20"
+          style={{ transform: 'translate3d(0, var(--parallax-med, 0px), 0)' }}
+        />
+        <div
+          aria-hidden="true"
+          className="parallax-layer pointer-events-none hidden lg:block absolute top-16 left-[46%] w-24 h-24 rounded-3xl rotate-12 border-2 border-[#311309]/10 bg-white/25"
+          style={{ transform: 'translate3d(0, calc(var(--parallax-med, 0px) * 0.7), 0) rotate(12deg)' }}
+        />
+
+        <div className="relative z-10 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div
+            className="parallax-layer lg:col-span-7 flex flex-col items-start gap-5"
+            style={{ transform: 'translate3d(0, calc(var(--parallax-slow, 0px) * -0.45), 0)' }}
+          >
+            <span className="font-headline font-extrabold text-xs uppercase tracking-[0.18em] text-[#311309]/80">
+              Bandar Lampung Signature Box Bar • 5 Branches Open Daily
             </span>
-            <span className="font-headline font-bold text-xs truncate">
-              HALAL INDONESIA ID18110036353041225
-            </span>
-          </div>
-          <div className="shrink-0 flex items-center gap-1.5 bg-white px-2.5 py-0.5 rounded-full text-[#311309] text-[11px] font-bold shadow-xs">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span>5 Cabang Buka</span>
-          </div>
-        </div>
-      </section>
 
-      {/* HERO SECTION */}
-      <section className="relative w-full bg-[#FFC700] text-[#311309] px-4 sm:px-6 md:px-12 py-8 md:py-14 overflow-hidden border-b border-[#E5A800]">
-        <div className="absolute -right-20 -bottom-20 w-80 h-80 rounded-full bg-white/20 pointer-events-none blur-xl"></div>
-        <div className="absolute -left-12 top-6 w-60 h-60 rounded-full bg-[#8B4F2F]/10 pointer-events-none blur-lg"></div>
+            <h1 className="font-headline font-black text-4xl sm:text-5xl lg:text-[3.5rem] text-[#311309] leading-[1.06] tracking-tight text-balance max-w-2xl">
+              Melt-in-Mouth Cheesecake Boxes, Fresh Every Morning.
+            </h1>
 
-        <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-8 relative z-10">
-          {/* Left Text */}
-          <div className="flex flex-col items-start gap-4 max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-1 px-3 py-1 bg-[#60237C] text-white rounded-full shadow-sm text-xs font-headline font-bold">
-                <span className="material-symbols-outlined text-sm">verified_user</span>
-                <span>100% HALAL RESMI</span>
-              </div>
-              <span className="px-3 py-1 bg-[#8B4F2F] text-white rounded-full font-headline text-xs font-bold tracking-wider">
-                FRESH DAILY BDL
-              </span>
-            </div>
-
-            <div className="space-y-2">
-              <h1 className="font-headline font-extrabold text-2xl sm:text-4xl lg:text-5xl uppercase tracking-tight text-[#311309] leading-tight">
-                Sensasi Cheesecake <br />
-                <span className="text-[#964900] underline decoration-wavy decoration-[#964900]/60 decoration-2">
-                  Lumer &amp; Lembut
-                </span>{' '}
-                Paling Hits!
-              </h1>
-              <p className="font-body text-sm sm:text-base text-[#311309]/85 max-w-xl leading-relaxed">
-                Japanese sponge lembut berpadu cream cheese gurih lumer dan aneka topping mewah melimpah. Dibuat segar setiap hari dengan standar sertifikasi Halal MUI &amp; BPJPH.
-              </p>
-            </div>
-
-            {/* Flat Price Pill */}
-            <div className="inline-flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-md border-l-4 border-[#8B4F2F]">
-              <span className="font-headline text-xs sm:text-sm text-[#8B4F2F] font-bold tracking-tight">
-                ALL VARIANT HARGA FLAT:
-              </span>
-              <span className="font-headline font-extrabold text-xl sm:text-2xl text-[#8B4F2F]">
-                IDR 25K
-              </span>
-              <span className="font-body text-xs text-[#4F4632]">/ Box Bar</span>
-            </div>
-
-            {/* CTAs */}
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={onGoToDirectOrder}
-                className="inline-flex items-center gap-2 px-6 py-3 bg-[#311309] hover:bg-[#1C0904] text-[#FFC700] rounded-full font-headline font-bold text-sm shadow-lg active:scale-95 transition-all cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-lg">shopping_cart_checkout</span>
-                <span>Pesan Direct Online (Website)</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onGoToCabang}
-                className="inline-flex items-center gap-1.5 px-5 py-3 bg-white hover:bg-[#FFF8F6] text-[#8B4F2F] rounded-full font-headline font-bold text-sm shadow-md active:scale-95 transition-all cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-lg">location_on</span>
-                <span>Lihat 5 Cabang Outlet</span>
-              </button>
-            </div>
-
-            {/* Value props */}
-            <div className="grid grid-cols-3 gap-3 pt-4 w-full border-t border-[#311309]/15">
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[#8B4F2F] text-2xl">
-                  bakery_dining
-                </span>
-                <div className="flex flex-col">
-                  <span className="font-headline font-bold text-xs text-[#311309]">
-                    Fresh Daily
-                  </span>
-                  <span className="font-body text-[11px] text-[#4F4632]">Panggang Pagi</span>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[#8B4F2F] text-2xl">
-                  workspace_premium
-                </span>
-                <div className="flex flex-col">
-                  <span className="font-headline font-bold text-xs text-[#311309]">
-                    100% Real Cheese
-                  </span>
-                  <span className="font-body text-[11px] text-[#4F4632]">Dairy Premium</span>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[#8B4F2F] text-2xl">
-                  star
-                </span>
-                <div className="flex flex-col">
-                  <span className="font-headline font-bold text-xs text-[#311309]">
-                    12 Varian Hits
-                  </span>
-                  <span className="font-body text-[11px] text-[#4F4632]">Paling Favorit</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Visual Image */}
-          <div className="relative w-full max-w-sm sm:max-w-md flex flex-col items-center">
-            <div className="relative w-64 h-64 sm:w-80 sm:h-80 rounded-full bg-white shadow-2xl flex items-center justify-center p-4 border-8 border-[#FFDBB0]">
-              <img
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuDRvH_QFRxjOHIzu-zuDdMDsS6kxk5-SNbDGh9EOi5-pWaYs9MOcdmX3DtelsGBx7qAxZnDAiAUspp3eaGkRTGhX4mwN-ZG1MB7CHHiBR4f76Ztjg1rNp3AC6Ymk1ss19JAUm58WZn07f6bAK-XU5XoJeqdSncN19DngvQe4l05sGwC5UDL8fDg5gHwsWFMck_5NG49z_qsTyDI13kmV0GS85jAQCjZRnI6LboTkdel"
-                alt="Cheeseholic Biscoff Signature Box"
-                className="w-full h-full object-cover rounded-full shadow-inner"
-              />
-              <div className="absolute -top-3 -left-3 bg-[#60237C] text-white px-3 py-1.5 rounded-2xl shadow-xl flex items-center gap-1.5 transform -rotate-6">
-                <span className="material-symbols-outlined text-sm text-[#FFC700]">verified</span>
-                <div className="flex flex-col text-[10px] font-bold leading-tight">
-                  <span>HALAL RESMI</span>
-                  <span className="text-[8px] text-white/80">Kemenag &amp; MUI</span>
-                </div>
-              </div>
-              <div className="absolute -bottom-2 -right-2 bg-[#8B4F2F] text-white px-4 py-2 rounded-2xl shadow-xl flex flex-col items-center transform rotate-6">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#FFC700]">
-                  Cuma
-                </span>
-                <span className="font-headline font-black text-xl leading-none">25K</span>
-              </div>
-            </div>
-            <p className="font-body text-xs text-[#4F4632] mt-3 text-center">
-              Penyajian higienis dalam box praktis siap santap atau simpan di kulkas hingga 5 hari.
+            <p className="font-body text-base sm:text-lg text-[#311309]/85 max-w-xl leading-relaxed">
+              Japanese sponge layered with whipped cream cheese and generous gourmet toppings. Flat <strong className="font-headline font-extrabold">IDR 25K</strong> across all 12 handcrafted flavors.
             </p>
+
+            {/* Primary & Secondary Actions */}
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={scrollToGrid}
+                className="inline-flex items-center gap-2 px-6 py-3.5 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded-xl font-headline font-extrabold text-sm shadow-md active:scale-95 transition-all cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <span>Browse Dessert Menu</span>
+                <span className="material-symbols-outlined text-lg">arrow_downward</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenCheckoutDrawer}
+                className="inline-flex items-center gap-2 px-5 py-3.5 bg-white hover:bg-[#FFFDF5] text-[#311309] rounded-xl font-headline font-bold text-sm border border-[#311309]/15 shadow-xs active:scale-95 transition-all cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <span className="material-symbols-outlined text-lg text-[#EA580C]">shopping_bag</span>
+                <span>Open Checkout Drawer</span>
+              </button>
+            </div>
+
+            {/* Clean Typographic Value Bar */}
+            <div className="grid grid-cols-3 gap-6 pt-5 border-t border-[#311309]/15 w-full max-w-lg">
+              <div>
+                <span className="font-headline font-black text-2xl text-[#311309] tabular-nums block">
+                  IDR 25K
+                </span>
+                <span className="font-body text-xs text-[#311309]/75 font-medium">
+                  Flat price / box
+                </span>
+              </div>
+              <div>
+                <span className="font-headline font-black text-2xl text-[#311309] tabular-nums block">
+                  12
+                </span>
+                <span className="font-body text-xs text-[#311309]/75 font-medium">
+                  Signature flavors
+                </span>
+              </div>
+              <div>
+                <span className="font-headline font-black text-2xl text-[#311309] tabular-nums block">
+                  5
+                </span>
+                <span className="font-body text-xs text-[#311309]/75 font-medium">
+                  City branches
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* 3D Tilt & Depth Parallax Feature Visual Card */}
+          <div className="lg:col-span-5 flex justify-center lg:justify-end">
+            <div className="relative w-full max-w-sm">
+              {/* Counter-moving depth accent card tucked cleanly below bottom-left edge */}
+              <div
+                aria-hidden="true"
+                className="parallax-layer hidden sm:flex absolute -left-6 -bottom-4 z-20 bg-[#311309] text-[#FFCC00] px-3.5 py-2.5 rounded-2xl shadow-lg items-center gap-2 border border-white/10 pointer-events-none"
+                style={{ transform: 'translate3d(0, calc(var(--parallax-med, 0px) * 0.25), 0)' }}
+              >
+                <span className="material-symbols-outlined text-base">bakery_dining</span>
+                <span className="font-headline font-bold text-xs whitespace-nowrap">
+                  Whipped Cream Cheese Daily
+                </span>
+              </div>
+
+              {/* Secondary floating parallax dish preview */}
+              <div
+                aria-hidden="true"
+                className="parallax-layer hidden sm:block absolute -right-4 -top-4 z-20 w-20 h-20 rounded-2xl overflow-hidden bg-white p-1 shadow-lg border border-[#311309]/10 pointer-events-none"
+                style={{ transform: 'translate3d(0, calc(var(--parallax-fast, 0px) * -0.35), 0) rotate(6deg)' }}
+              >
+                <DessertImage
+                  src={products[2]?.image || ''}
+                  alt="Choco Cheese preview"
+                  accentColor="#B87A1E"
+                  className="w-full h-full object-cover rounded-xl"
+                />
+              </div>
+
+              <div
+                ref={tiltCardRef}
+                onMouseMove={handleCardPointerMove}
+                onMouseLeave={handleCardPointerLeave}
+                className="parallax-card-3d relative w-full bg-white rounded-3xl p-4 shadow-xl border border-[#311309]/10"
+              >
+                <div className="aspect-[4/3] rounded-2xl overflow-hidden bg-[#FFF8E1]">
+                  <DessertImage
+                    src={products[0]?.image || ''}
+                    alt="Cheeseholic Lotus Biscoff Signature Box"
+                    accentColor="#D01923"
+                    loading="eager"
+                    className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+                  />
+                </div>
+                <div className="pt-3.5 pb-2 px-1 flex items-center justify-between gap-3">
+                  <div>
+                    <span className="text-[11px] font-headline font-bold uppercase tracking-wider text-[#EA580C] block">
+                      Best Seller #1
+                    </span>
+                    <h2 className="font-headline font-extrabold text-lg text-[#311309]">
+                      Lotus Biscoff Box
+                    </h2>
+                  </div>
+                  <span className="font-headline font-black text-lg text-[#311309] bg-[#FFCC00] px-3 py-1 rounded-lg tabular-nums shrink-0">
+                    IDR 25K
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* MARQUEE TICKER */}
-      <div className="w-full bg-[#311309] text-[#FFC700] py-2.5 overflow-hidden flex items-center">
-        <div className="animate-marquee gap-8 font-headline text-xs font-bold uppercase tracking-widest">
-          <span className="flex items-center gap-1.5">
-            <span className="material-symbols-outlined text-sm">stars</span> LOTUS BISCOFF BEST SELLER
-          </span>
-          <span>•</span>
-          <span className="flex items-center gap-1.5">
-            <span className="material-symbols-outlined text-sm">local_shipping</span> BISA INSTAN VIA GOFOOD / GRABFOOD / SHOPEEFOOD
-          </span>
-          <span>•</span>
-          <span className="flex items-center gap-1.5">
-            <span className="material-symbols-outlined text-sm">schedule</span> 5 OUTLET BUKA TIAP HARI
-          </span>
-          <span>•</span>
-          <span className="flex items-center gap-1.5">
-            <span className="material-symbols-outlined text-sm">verified</span> HALAL ID18110036353041225
-          </span>
-          <span>•</span>
-          <span className="flex items-center gap-1.5">
-            <span className="material-symbols-outlined text-sm">savings</span> HARGA FLAT SEMUA RASA RP 25.000
-          </span>
-          <span>•</span>
-          <span className="flex items-center gap-1.5">
-            <span className="material-symbols-outlined text-sm">storefront</span> KEDATON, PAHOMAN, UIN, KORPRI, NAVARA
-          </span>
-          <span>•</span>
-        </div>
-      </div>
-
-      {/* MENU SECTION */}
-      <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-8" id="menu-catalog">
+      {/* E-COMMERCE DESSERT CATALOG GRID */}
+      <section id="dessert-catalog" className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-10 flex-1">
         <div className="flex flex-col gap-6">
-          {/* Header & Filter Search */}
+          {/* Header & Search */}
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div className="flex flex-col gap-1">
-              <div className="inline-flex items-center gap-1.5 text-[#8B4F2F] font-headline text-xs font-bold uppercase tracking-wider">
-                <span className="material-symbols-outlined text-base">lunch_dining</span>
-                <span>KATALOG RESMI CHEESEHOLIC</span>
-              </div>
-              <h2 className="font-headline font-bold text-2xl sm:text-3xl text-[#311309] tracking-tight">
-                Menu Varian Box Bar (Semua Rasa Rp 25.000)
+            <div>
+              <span className="font-headline font-extrabold text-xs uppercase tracking-widest text-[#311309]/75">
+                Cheeseholic Storefront
+              </span>
+              <h2 className="font-headline font-black text-2xl sm:text-3xl text-[#311309] tracking-tight mt-0.5">
+                All Dessert Variants — IDR 25K Each
               </h2>
-              <p className="font-body text-xs sm:text-sm text-[#4F4632]">
-                Pilih varian favoritmu sekarang. Nikmati dingin untuk sensasi ice cream lembut, atau suhu ruang untuk tekstur lumer.
-              </p>
             </div>
 
-            {/* Search Input */}
             <div className="relative w-full md:w-72">
-              <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-[#81765F] text-lg">
+              <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5C4033] text-lg">
                 search
               </span>
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Cari varian rasa..."
-                className="w-full bg-white text-[#311309] placeholder:text-[#81765F] text-xs sm:text-sm pl-10 pr-3 py-2.5 rounded-xl border border-[#D2C5AB]/40 shadow-xs focus:outline-none focus:ring-2 focus:ring-[#8B4F2F]"
+                placeholder="Search flavor..."
+                className="w-full bg-white text-[#311309] placeholder:text-[#5C4033]/60 text-sm pl-10 pr-4 py-2.5 rounded-xl border border-[#311309]/15 shadow-xs focus:outline-none focus:ring-2 focus:ring-[#EA580C]"
               />
             </div>
           </div>
 
-          {/* Category Tabs */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
-            <button
-              onClick={() => setSelectedCategory('all')}
-              className={`px-4 py-2 rounded-full font-headline text-xs font-bold transition-all shrink-0 cursor-pointer ${
-                selectedCategory === 'all'
-                  ? 'bg-[#8B4F2F] text-white shadow-sm'
-                  : 'bg-white text-[#4F4632] hover:bg-[#FFE9E3] border border-[#D2C5AB]/40'
-              }`}
-            >
-              Semua Menu (12)
-            </button>
-            <button
-              onClick={() => setSelectedCategory('best')}
-              className={`px-4 py-2 rounded-full font-headline text-xs font-bold transition-all shrink-0 cursor-pointer ${
-                selectedCategory === 'best'
-                  ? 'bg-[#8B4F2F] text-white shadow-sm'
-                  : 'bg-white text-[#4F4632] hover:bg-[#FFE9E3] border border-[#D2C5AB]/40'
-              }`}
-            >
-              Best Seller 🔥
-            </button>
-            <button
-              onClick={() => setSelectedCategory('choco')}
-              className={`px-4 py-2 rounded-full font-headline text-xs font-bold transition-all shrink-0 cursor-pointer ${
-                selectedCategory === 'choco'
-                  ? 'bg-[#8B4F2F] text-white shadow-sm'
-                  : 'bg-white text-[#4F4632] hover:bg-[#FFE9E3] border border-[#D2C5AB]/40'
-              }`}
-            >
-              Choco Series 🍫
-            </button>
-            <button
-              onClick={() => setSelectedCategory('cheese')}
-              className={`px-4 py-2 rounded-full font-headline text-xs font-bold transition-all shrink-0 cursor-pointer ${
-                selectedCategory === 'cheese'
-                  ? 'bg-[#8B4F2F] text-white shadow-sm'
-                  : 'bg-white text-[#4F4632] hover:bg-[#FFE9E3] border border-[#D2C5AB]/40'
-              }`}
-            >
-              Cheese &amp; Fruity 🍓
-            </button>
-            <button
-              onClick={() => setSelectedCategory('coffee')}
-              className={`px-4 py-2 rounded-full font-headline text-xs font-bold transition-all shrink-0 cursor-pointer ${
-                selectedCategory === 'coffee'
-                  ? 'bg-[#8B4F2F] text-white shadow-sm'
-                  : 'bg-white text-[#4F4632] hover:bg-[#FFE9E3] border border-[#D2C5AB]/40'
-              }`}
-            >
-              Tea &amp; Coffee ☕
-            </button>
+          {/* Filter Tabs */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+            {[
+              { id: 'all', label: 'All Flavors (12)' },
+              { id: 'best', label: 'Best Sellers' },
+              { id: 'choco', label: 'Chocolate' },
+              { id: 'cheese', label: 'Cheese & Fruit' },
+              { id: 'coffee', label: 'Coffee & Matcha' },
+            ].map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setSelectedCategory(cat.id)}
+                className={`px-4 py-2 rounded-xl font-headline text-xs font-bold transition-all shrink-0 whitespace-nowrap cursor-pointer ${
+                  selectedCategory === cat.id
+                    ? 'bg-[#311309] text-[#FFCC00] shadow-sm'
+                    : 'bg-white/90 text-[#311309] hover:bg-white border border-[#311309]/10'
+                }`}
+              >
+                {cat.label}
+              </button>
+            ))}
           </div>
 
           {/* Product Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
-            {filteredProducts.map((product) => {
-              const currentQty = cart[product.id] || 0;
-              return (
-                <div
-                  key={product.id}
-                  className="flex flex-col bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-md border border-[#D2C5AB]/30 transition-all group"
-                >
-                  {/* Colored Header Banner */}
-                  <div
-                    className="text-white px-3 py-1.5 flex items-center justify-between"
-                    style={{ backgroundColor: product.headerColor }}
-                  >
-                    <span className="font-headline font-bold text-xs uppercase tracking-wide truncate">
-                      {product.name}
-                    </span>
-                    {product.tag && (
-                      <span className="px-1.5 py-0.2 bg-white/20 text-white rounded text-[10px] font-bold shrink-0">
-                        {product.tag}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Image Container */}
-                  <div className="relative aspect-[4/3] bg-[#FFF1ED] overflow-hidden">
-                    <img
-                      src={product.image}
-                      alt={product.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      loading="lazy"
-                    />
-                    <div className="absolute bottom-2 left-2 bg-[#311309]/85 backdrop-blur-xs text-[#FFC700] font-headline font-bold text-xs px-2 py-0.5 rounded-md shadow-xs">
-                      Rp 25.000
-                    </div>
-
-                    {currentQty > 0 && (
-                      <div className="absolute top-2 right-2 bg-[#8B4F2F] text-white text-[11px] font-headline font-bold px-2 py-0.5 rounded-full shadow-sm">
-                        {currentQty} di keranjang
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Body Content */}
-                  <div className="p-3 sm:p-4 flex flex-col justify-between flex-grow gap-2.5">
-                    <div>
-                      <p className="font-body text-xs text-[#4F4632] line-clamp-2 leading-relaxed">
-                        {product.description}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center justify-between pt-2 border-t border-[#D2C5AB]/30">
-                      <span className="font-headline font-bold text-xs sm:text-sm text-[#8B4F2F]">
-                        Rp 25.000
-                      </span>
-
-                      {currentQty === 0 ? (
-                        <button
-                          type="button"
-                          onClick={() => updateQty(product.id, 1)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#FFC700] hover:bg-[#8B4F2F] hover:text-white text-[#311309] rounded-xl font-headline font-bold text-xs transition-colors shadow-xs active:scale-95 cursor-pointer"
-                        >
-                          <span className="material-symbols-outlined text-sm">add</span>
-                          <span>+ Pesan</span>
-                        </button>
-                      ) : (
-                        <div className="flex items-center gap-1.5 bg-[#FFF1ED] px-1.5 py-0.5 rounded-full border border-black/5">
-                          <button
-                            type="button"
-                            onClick={() => updateQty(product.id, -1)}
-                            className="w-5 h-5 rounded-full bg-white text-[#311309] flex items-center justify-center text-xs font-bold shadow-xs active:scale-90 cursor-pointer"
-                            aria-label={`Kurangi ${product.name}`}
-                          >
-                            -
-                          </button>
-                          <span className="font-headline font-bold text-xs w-4 text-center">
-                            {currentQty}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => updateQty(product.id, 1)}
-                            className="w-5 h-5 rounded-full bg-[#8B4F2F] text-white flex items-center justify-center text-xs font-bold shadow-xs active:scale-90 cursor-pointer"
-                            aria-label={`Tambah ${product.name}`}
-                          >
-                            +
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* STORAGE TIPS BANNER */}
-      <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-4">
-        <div className="bg-[#FFE9E3] rounded-3xl p-5 sm:p-6 shadow-sm flex items-start gap-4 border border-[#8B4F2F]/20">
-          <div className="w-12 h-12 rounded-2xl bg-[#8B4F2F] text-white flex items-center justify-center shrink-0 shadow-sm">
-            <span className="material-symbols-outlined text-2xl">ac_unit</span>
-          </div>
-          <div className="flex flex-col gap-1">
-            <h3 className="font-headline font-bold text-base sm:text-lg text-[#311309]">
-              Tips Penyimpanan Nikmat Cheeseholic
-            </h3>
-            <p className="font-body text-xs sm:text-sm text-[#4F4632] leading-relaxed">
-              Tahan <strong>24 jam</strong> di suhu ruang, atau hingga <strong>5-7 hari</strong> di dalam chiller kulkas. Sajikan langsung dingin saat baru keluar dari chiller untuk sensasi lumer layaknya ice cream cheesecake!
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* FOOTER */}
-      <footer className="mt-8 bg-[#311309] text-white pt-10 pb-8 px-4 sm:px-6">
-        <div className="max-w-7xl mx-auto flex flex-col gap-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="flex flex-col gap-2">
-              <span className="font-headline font-extrabold text-2xl text-[#FFC700]">
-                CHEESEHOLIC
-              </span>
-              <p className="font-body text-xs text-white/80 leading-relaxed">
-                Spesialis Japanese &amp; American Cheesecake Box Bar nomor 1 di Bandar Lampung. Lembut, lumer, dan manisnya pas untuk menemani hari bahagiamu.
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <h4 className="font-headline font-bold text-sm text-[#FFC700]">
-                Cabang Bandar Lampung
-              </h4>
-              <ul className="font-body text-xs text-white/80 space-y-1.5">
-                <li>1. Kedaton (Jl. ZA. Pagar Alam)</li>
-                <li>2. Pahoman (Stadion Pahoman)</li>
-                <li>3. UIN Sukarame (Jl. Endro Suratmin)</li>
-                <li>4. Korpri (Jl. Ryacudu)</li>
-                <li>5. Navara Foodpark Citypark</li>
-              </ul>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <h4 className="font-headline font-bold text-sm text-[#FFC700]">
-                Hubungi &amp; Sosial
-              </h4>
-              <ul className="font-body text-xs text-white/80 space-y-2">
-                <li>
-                  <a
-                    href="https://wa.me/62895411422626"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:text-[#FFC700] flex items-center gap-1.5"
-                  >
-                    <span className="material-symbols-outlined text-sm">chat</span>
-                    <span>CS: 0895-4114-22626</span>
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="https://instagram.com/cheeseholic.bdl"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:text-[#FFC700] flex items-center gap-1.5"
-                  >
-                    <span className="material-symbols-outlined text-sm">photo_camera</span>
-                    <span>Instagram: @cheeseholic.bdl</span>
-                  </a>
-                </li>
-              </ul>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <h4 className="font-headline font-bold text-sm text-[#FFC700]">
-                Pesan Instan Website
-              </h4>
-              <p className="font-body text-xs text-white/80">
-                Pesan langsung tanpa perlu buka WhatsApp dengan respon otomatis ke kasir cabang.
+          {filteredProducts.length === 0 ? (
+            <div className="bg-white rounded-2xl p-10 text-center border border-[#311309]/10">
+              <p className="font-headline font-bold text-base text-[#311309]">
+                No desserts matched &quot;{searchTerm}&quot;.
               </p>
               <button
                 type="button"
-                onClick={onGoToDirectOrder}
-                className="mt-2 py-2.5 px-4 bg-[#FFC700] hover:bg-[#F5BF00] text-[#311309] font-headline font-bold text-xs rounded-xl shadow-md transition-all active:scale-95 cursor-pointer text-center"
+                onClick={() => {
+                  setSearchTerm('');
+                  setSelectedCategory('all');
+                }}
+                className="mt-3 px-4 py-2 bg-[#EA580C] text-white rounded-xl font-headline font-bold text-xs cursor-pointer"
               >
-                Buka Halaman Pesan Direct
+                Reset Filter
               </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {filteredProducts.map((product) => {
+                const currentQty = cart[product.id] || 0;
+                return (
+                  <article
+                    key={product.id}
+                    className="flex flex-col bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1.5 border border-[#311309]/10 transition-all duration-200 group"
+                  >
+                    {/* Product Image */}
+                    <div className="relative aspect-[4/3] bg-[#FFF8E1] overflow-hidden">
+                      <DessertImage
+                        src={product.image}
+                        alt={product.name}
+                        accentColor={product.headerColor}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                      <span className="absolute top-3 left-3 bg-[#311309] text-[#FFCC00] font-headline font-extrabold text-xs px-2.5 py-1 rounded-lg tabular-nums shadow-xs">
+                        IDR 25K
+                      </span>
+                    </div>
+
+                    {/* Card Details */}
+                    <div className="p-4 flex flex-col justify-between flex-grow gap-4">
+                      <div>
+                        <h3 className="font-headline font-extrabold text-lg text-[#311309] leading-snug">
+                          {product.name}
+                        </h3>
+                        <p className="font-body text-xs text-[#5C4033] mt-1 line-clamp-2 leading-relaxed">
+                          {product.subtitle}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-3 border-t border-[#311309]/10 gap-2">
+                        <span className="font-headline font-black text-sm text-[#311309] tabular-nums">
+                          Rp 25.000
+                        </span>
+
+                        {currentQty === 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => updateQty(product.id, 1)}
+                            className="inline-flex items-center gap-1 px-3.5 py-2 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded-xl font-headline font-bold text-xs transition-colors shadow-xs active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
+                          >
+                            <span className="material-symbols-outlined text-sm">add</span>
+                            <span>Add to Bag</span>
+                          </button>
+                        ) : (
+                          <div className="flex items-center gap-2 bg-[#FFF8E1] px-2 py-1 rounded-xl border border-[#311309]/15">
+                            <button
+                              type="button"
+                              onClick={() => updateQty(product.id, -1)}
+                              className="w-6 h-6 rounded-lg bg-white text-[#311309] flex items-center justify-center text-sm font-bold shadow-xs active:scale-90 cursor-pointer"
+                              aria-label={`Decrease ${product.name}`}
+                            >
+                              -
+                            </button>
+                            <span className="font-mono-nums font-bold text-xs w-4 text-center text-[#311309]">
+                              {currentQty}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => updateQty(product.id, 1)}
+                              className="w-6 h-6 rounded-lg bg-[#EA580C] text-white flex items-center justify-center text-sm font-bold shadow-xs active:scale-90 cursor-pointer"
+                              aria-label={`Increase ${product.name}`}
+                            >
+                              +
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* CRAFTSMANSHIP & MULTI-BRANCH PARALLAX STORY BAND */}
+      <section
+        ref={bandRef}
+        data-testid="parallax-craft-band"
+        className="relative w-full bg-[#311309] text-white py-14 px-4 sm:px-6 overflow-hidden border-t border-white/10"
+      >
+        <div
+          aria-hidden="true"
+          className="parallax-layer pointer-events-none absolute -top-16 right-8 w-80 h-80 rounded-full bg-[#EA580C]/20"
+          style={{ transform: 'translate3d(0, calc(var(--parallax-band, 0) * -42px), 0)' }}
+        />
+        <div
+          aria-hidden="true"
+          className="parallax-layer pointer-events-none absolute -bottom-20 left-8 w-72 h-72 rounded-full bg-[#FFCC00]/10"
+          style={{ transform: 'translate3d(0, calc(var(--parallax-band, 0) * 38px), 0)' }}
+        />
+
+        <div className="relative z-10 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-5 space-y-4">
+            <span className="font-headline font-bold text-xs uppercase tracking-[0.16em] text-[#FFCC00] block">
+              Central Kitchen Craftsmanship
+            </span>
+            <h2 className="font-headline font-black text-3xl sm:text-4xl text-white leading-tight text-balance">
+              Baked Every Morning, Dispatched Fresh to 5 Outlets.
+            </h2>
+            <p className="font-body text-sm text-white/80 leading-relaxed">
+              Every batch of soft Japanese sponge and rich cream cheese frosting leaves our central kitchen daily via instant online courier partners, arriving chilled at Kedaton, Pahoman, UIN Sukarame, Korpri, and Navara.
+            </p>
+            <div className="grid grid-cols-3 gap-4 pt-2 border-t border-white/15">
+              <div>
+                <span className="font-headline font-black text-xl text-[#FFCC00] block tabular-nums">100%</span>
+                <span className="text-xs text-white/75">Halal Certified</span>
+              </div>
+              <div>
+                <span className="font-headline font-black text-xl text-[#FFCC00] block tabular-nums">07:00</span>
+                <span className="text-xs text-white/75">Morning Bake</span>
+              </div>
+              <div>
+                <span className="font-headline font-black text-xl text-[#FFCC00] block tabular-nums">5</span>
+                <span className="text-xs text-white/75">Active Outlets</span>
+              </div>
             </div>
           </div>
 
-          <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between text-[11px] text-white/60">
-            <p>© 2024–2026 Cheeseholic Indonesia. Fresh and Delicious Every Day.</p>
-            <p>Sertifikat Halal Resmi MUI &amp; BPJPH RI</p>
+          {/* Scroll-Synchronized Gliding Dessert Strip */}
+          <div className="lg:col-span-7 overflow-hidden rounded-3xl bg-white/5 border border-white/10 p-4">
+            <div
+              className="parallax-layer grid grid-cols-2 sm:grid-cols-4 gap-3"
+              style={{ transform: 'translate3d(calc(var(--parallax-band, 0) * -28px), 0, 0)' }}
+            >
+              {spotlightProducts.map((item, idx) => (
+                <div
+                  key={item.id}
+                  className="bg-white rounded-2xl p-2.5 text-[#311309] shadow-lg transition-transform duration-300"
+                  style={{
+                    transform: idx % 2 === 0
+                      ? 'translate3d(0, calc(var(--parallax-band, 0) * -10px), 0)'
+                      : 'translate3d(0, calc(var(--parallax-band, 0) * 10px), 0)',
+                  }}
+                >
+                  <div className="aspect-[4/3] rounded-xl overflow-hidden bg-[#FFF8E1]">
+                    <DessertImage
+                      src={item.image}
+                      alt={item.name}
+                      accentColor={item.headerColor}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <p className="font-headline font-bold text-xs mt-2 truncate">
+                    {item.name}
+                  </p>
+                  <span className="font-mono-nums text-[11px] font-semibold text-[#EA580C]">
+                    IDR 25K
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* STOREFRONT FOOTER WITH HALAL INDONESIA LOGO */}
+      <footer className="no-print bg-[#311309] text-white pt-10 pb-24 lg:pb-10 px-4 sm:px-6 border-t-4 border-[#EA580C]">
+        <div className="max-w-7xl mx-auto flex flex-col gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 items-start">
+            {/* Brand Summary */}
+            <div className="flex flex-col gap-2.5">
+              <span className="font-headline font-black text-2xl text-[#FFCC00] tracking-tight">
+                CHEESEHOLIC
+              </span>
+              <p className="font-body text-xs text-white/80 leading-relaxed">
+                Handcrafted Japanese &amp; American Cheesecake Box Bar across 5 Bandar Lampung branches. Freshly baked every morning at IDR 25K flat.
+              </p>
+            </div>
+
+            {/* Branches */}
+            <div className="flex flex-col gap-2">
+              <h4 className="font-headline font-bold text-sm text-[#FFCC00]">
+                5 Active Branches
+              </h4>
+              <ul className="font-body text-xs text-white/80 space-y-1.5">
+                {outlets.map((o) => (
+                  <li key={o.id}>
+                    {o.name.replace('Outlet ', '')} — {o.hours}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Quick Links */}
+            <div className="flex flex-col gap-2.5">
+              <h4 className="font-headline font-bold text-sm text-[#FFCC00]">
+                Quick Actions
+              </h4>
+              <div className="flex flex-col items-start gap-2">
+                <button
+                  type="button"
+                  onClick={onOpenCheckoutDrawer}
+                  className="px-4 py-2 bg-[#EA580C] hover:bg-[#C2410C] text-white font-headline font-bold text-xs rounded-xl transition-colors cursor-pointer"
+                >
+                  Open Checkout Drawer
+                </button>
+                <button
+                  type="button"
+                  onClick={onGoToCabang}
+                  className="text-xs text-white/80 hover:text-[#FFCC00] underline cursor-pointer"
+                >
+                  Find Nearest Branch
+                </button>
+                {isStaffLoggedIn && (
+                  <button
+                    type="button"
+                    onClick={onGoToAdmin}
+                    className="text-xs text-white/80 hover:text-[#FFCC00] underline cursor-pointer"
+                  >
+                    Admin Branch Dashboard
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Halal Indonesia Certification Logo */}
+            <div className="flex flex-col gap-2">
+              <h4 className="font-headline font-bold text-sm text-[#FFCC00]">
+                Official Certification
+              </h4>
+              <HalalIndonesiaLogo />
+            </div>
+          </div>
+
+          <div className="pt-5 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-white/65">
+            <p>© 2026 Cheeseholic Indonesia. All rights reserved.</p>
+            <p className="font-mono-nums">Halal Indonesia Reg. ID18110036353041225</p>
           </div>
         </div>
       </footer>

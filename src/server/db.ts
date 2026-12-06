@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { INITIAL_OUTLET_STOCKS, INITIAL_DISPATCH_LOGS } from '../data/initialInventory';
 import { INITIAL_DIRECT_ORDERS, DirectOrder, OrderStatus } from '../utils/orderManager';
-import { VariantStock, StockDispatchLog, dispatchStockTransfer } from '../utils/inventoryManager';
+import { VariantStock, StockDispatchLog, DispatchStatus, dispatchStockTransfer } from '../utils/inventoryManager';
 
 export interface DatabaseSchema {
   orders: DirectOrder[];
@@ -138,7 +138,7 @@ export function addDispatchLog(newLog: StockDispatchLog): StockDispatchLog {
   return newLog;
 }
 
-export function updateDispatchStatus(logId: string, status: 'Disiapkan' | 'Dalam Perjalanan' | 'Selesai & Diterima'): StockDispatchLog | null {
+export function updateDispatchStatus(logId: string, status: DispatchStatus): StockDispatchLog | null {
   const log = inMemoryDb.dispatchLogs.find((l) => l.id === logId);
   if (!log) return null;
 

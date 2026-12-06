@@ -10,6 +10,12 @@ export interface OutletInventory {
   stocks: Record<string, VariantStock>;
 }
 
+export type DispatchStatus =
+  | 'Disiapkan'
+  | 'Dalam Perjalanan'
+  | 'Tiba di Outlet'
+  | 'Selesai & Diterima';
+
 export interface StockDispatchLog {
   id: string;
   timestamp: string;
@@ -20,7 +26,7 @@ export interface StockDispatchLog {
   targetOutletName: string;
   courierName: string;
   courierPhone: string;
-  status: 'Disiapkan' | 'Dalam Perjalanan' | 'Selesai & Diterima';
+  status: DispatchStatus;
   notes?: string;
 }
 
@@ -38,6 +44,19 @@ export function calculateLowStockAlertCount(stocks: Record<string, VariantStock>
   return Object.values(stocks).filter(
     (item) => getStockStatusLevel(item.stock, item.minAlertThreshold) !== 'Melimpah'
   ).length;
+}
+
+function normalizeProductKey(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+function normalizeOutletKey(value: string): string {
+  const trimmed = value.trim().toLowerCase();
+  return trimmed === 'uin' ? 'uin-sukarame' : trimmed;
 }
 
 export function dispatchStockTransfer(
@@ -58,8 +77,15 @@ export function dispatchStockTransfer(
     };
   }
 
-  const outletStocks = currentStocks[targetOutletId];
-  if (!outletStocks) {
+  const normalizedOutletId = normalizeOutletKey(targetOutletId);
+  const outletKey = currentStocks[targetOutletId]
+    ? targetOutletId
+    : currentStocks[normalizedOutletId]
+    ? normalizedOutletId
+    : undefined;
+  const outletStocks = outletKey ? currentStocks[outletKey] : undefined;
+
+  if (!outletKey || !outletStocks) {
     return {
       updatedStocks: currentStocks,
       success: false,
@@ -67,9 +93,15 @@ export function dispatchStockTransfer(
     };
   }
 
-  // Find product key by matching name or id
+  const normalizedTarget = normalizeProductKey(productName);
+
+  // Find product key by matching exact key, productId, or normalized display name (e.g. "Lotus Biscoff" -> "lotus-biscoff")
   const pKey = Object.keys(outletStocks).find(
-    (key) => key === productName || outletStocks[key].productId === productName
+    (key) =>
+      key === productName ||
+      outletStocks[key].productId === productName ||
+      normalizeProductKey(key) === normalizedTarget ||
+      normalizeProductKey(outletStocks[key].productId) === normalizedTarget
   );
 
   if (!pKey) {
@@ -83,7 +115,7 @@ export function dispatchStockTransfer(
   // If status is Selesai & Diterima, update actual stock
   const newStocks = JSON.parse(JSON.stringify(currentStocks));
   if (status === 'Selesai & Diterima') {
-    newStocks[targetOutletId][pKey].stock += quantity;
+    newStocks[outletKey][pKey].stock += quantity;
   }
 
   return {

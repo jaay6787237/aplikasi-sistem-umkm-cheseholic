@@ -1,6 +1,6 @@
 /**
  * Login & Authentication Screen for Cheeseholic
- * Features individual credentials for each 5 outlet branches, central production, courier, and admin.
+ * Features individual credentials for each 5 outlet branches, central production, and admin.
  */
 
 import { useState } from 'react';
@@ -10,7 +10,7 @@ import { CHEESEHOLIC_ACCOUNTS, UserAccount } from '../data/userAccounts';
 export interface AuthUserSession {
   username: string;
   name: string;
-  role: 'outlet' | 'kitchen' | 'courier' | 'admin';
+  role: 'outlet' | 'kitchen' | 'admin';
   outletId?: string;
   badgeColor: string;
   loggedInAt: string;
@@ -21,7 +21,7 @@ interface LoginScreenProps {
   currentSession: AuthUserSession | null;
   onLoginSuccess: (session: AuthUserSession) => void;
   onLogout: () => void;
-  onNavigateToTab: (tab: 'order' | 'menu' | 'cabang' | 'outlet-terminal' | 'admin' | 'kitchen' | 'courier') => void;
+  onNavigateToTab: (tab: 'order' | 'menu' | 'cabang' | 'outlet-terminal' | 'admin' | 'kitchen') => void;
 }
 
 export function LoginScreen({
@@ -70,7 +70,6 @@ export function LoginScreen({
     // Redirect to target workspace based on role
     if (session.role === 'outlet') onNavigateToTab('outlet-terminal');
     else if (session.role === 'kitchen') onNavigateToTab('kitchen');
-    else if (session.role === 'courier') onNavigateToTab('courier');
     else onNavigateToTab('admin');
   };
 
@@ -112,7 +111,6 @@ export function LoginScreen({
               onClick={() => {
                 if (currentSession.role === 'outlet') onNavigateToTab('outlet-terminal');
                 else if (currentSession.role === 'kitchen') onNavigateToTab('kitchen');
-                else if (currentSession.role === 'courier') onNavigateToTab('courier');
                 else onNavigateToTab('admin');
               }}
               className="py-2.5 px-4 bg-[#FFC700] hover:bg-[#FFA800] text-[#311309] rounded-2xl font-headline font-extrabold text-xs shadow-md transition-transform active:scale-95 cursor-pointer"
@@ -230,7 +228,7 @@ export function LoginScreen({
                     : 'text-gray-600 hover:text-gray-900'
                 }`}
               >
-                Semua (8)
+                Semua ({CHEESEHOLIC_ACCOUNTS.length})
               </button>
               <button
                 type="button"

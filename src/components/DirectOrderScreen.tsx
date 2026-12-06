@@ -9,6 +9,7 @@ import { Product, Outlet, calculateOrderTotals, formatRupiah } from '../utils/or
 import { VariantStock } from '../utils/inventoryManager';
 import { DirectOrder, DeliveryMode, PaymentMethod, generateOrderId, playOrderNotificationSound } from '../utils/orderManager';
 import { DOMISILI_AREAS, DomisiliArea } from '../data/domisiliAreas';
+import { normalizeBranchId } from '../utils/branchFilter';
 
 interface DirectOrderScreenProps {
   products: Product[];
@@ -44,10 +45,12 @@ export function DirectOrderScreen({
   const [createdOrder, setCreatedOrder] = useState<DirectOrder | null>(null);
   const [gpsDetecting, setGpsDetecting] = useState<boolean>(false);
   const [gpsMessage, setGpsMessage] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [copiedBca, setCopiedBca] = useState<boolean>(false);
 
-  const selectedOutlet = outlets.find((o) => o.id === selectedOutletId) || outlets[0];
+  const selectedOutlet = outlets.find((o) => o.id === normalizeBranchId(selectedOutletId)) || outlets[0];
   const selectedDomisili = DOMISILI_AREAS.find((a) => a.id === selectedAreaId) || DOMISILI_AREAS[0];
-  const outletStocks = inventoryState[selectedOutletId] || {};
+  const outletStocks = inventoryState[normalizeBranchId(selectedOutletId)] || {};
   const totals = calculateOrderTotals(cart, products);
 
   // When user selects a domicile area, auto-recommend & select the nearest outlet!
@@ -72,18 +75,19 @@ export function DirectOrderScreen({
 
   const handlePlaceOrder = (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
     if (totals.totalQty === 0) {
-      alert('Pilih minimal 1 box cheesecake terlebih dahulu!');
+      setFormError('Pilih minimal 1 box cheesecake terlebih dahulu.');
       return;
     }
 
     if (!customerName.trim() || !customerPhone.trim()) {
-      alert('Mohon lengkapi Nama Pemesan dan Nomor HP/WhatsApp!');
+      setFormError('Mohon lengkapi Nama Pemesan dan Nomor HP/WhatsApp.');
       return;
     }
 
     if (deliveryMode === 'delivery' && !address.trim()) {
-      alert('Mohon isi alamat pengiriman lengkap!');
+      setFormError('Mohon isi alamat pengiriman lengkap.');
       return;
     }
 
@@ -103,7 +107,7 @@ export function DirectOrderScreen({
     const newOrder: DirectOrder = {
       id: orderId,
       createdAt: `Hari ini (${timeStr})`,
-      outletId: selectedOutlet.id,
+      outletId: normalizeBranchId(selectedOutlet.id),
       outletName: selectedOutlet.name,
       customerName: customerName.trim(),
       customerPhone: customerPhone.trim(),
@@ -150,7 +154,7 @@ export function DirectOrderScreen({
         </div>
       </div>
 
-      <form onSubmit={handlePlaceOrder} className="space-y-6">
+      <form onSubmit={handlePlaceOrder} noValidate className="space-y-6">
         {/* STEP 1: PILIH WILAYAH DOMISILI & REKOMENDASI OUTLET TERDEKAT */}
         <section className="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-[#311309]/5 space-y-4">
           <div className="flex items-center justify-between gap-2 pb-3 border-b border-gray-100">
@@ -569,12 +573,13 @@ export function DirectOrderScreen({
               <button
                 type="button"
                 onClick={() => {
-                  navigator.clipboard.writeText('0238891123');
-                  alert('Nomor Rekening BCA Berhasil Diculik/Disalin!');
+                  navigator.clipboard?.writeText('0238891123').catch(() => {});
+                  setCopiedBca(true);
+                  setTimeout(() => setCopiedBca(false), 3000);
                 }}
                 className="py-1.5 px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold font-headline transition-colors cursor-pointer"
               >
-                Salin Rekening
+                {copiedBca ? 'Tersalin ✓' : 'Salin Rekening'}
               </button>
             </div>
           )}
@@ -582,6 +587,16 @@ export function DirectOrderScreen({
 
         {/* STEP 5: Summary & Submit Order */}
         <div className="bg-[#311309] text-white p-5 sm:p-6 rounded-3xl shadow-xl border border-[#FFC700]/30 space-y-4">
+          {formError && (
+            <div
+              role="alert"
+              className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-headline font-bold flex items-center gap-2"
+            >
+              <span className="material-symbols-outlined text-base">error</span>
+              <span>{formError}</span>
+            </div>
+          )}
+
           <div className="flex items-center justify-between border-b border-white/10 pb-3">
             <div>
               <span className="text-xs text-[#FFC700] font-headline font-bold uppercase tracking-wider">

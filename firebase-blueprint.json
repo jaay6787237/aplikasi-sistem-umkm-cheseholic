@@ -140,7 +140,7 @@
         "status": {
           "type": "string",
           "description": "Status pengiriman kurir",
-          "enum": ["Disiapkan", "Dalam Perjalanan", "Selesai & Diterima"]
+          "enum": ["Disiapkan", "Dalam Perjalanan", "Tiba di Outlet", "Selesai & Diterima"]
         },
         "timestamp": {
           "type": "string",

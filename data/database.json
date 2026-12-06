@@ -1,74 +1,6 @@
 {
   "orders": [
     {
-      "id": "CH-1707",
-      "createdAt": "Hari ini (16:00 WIB)",
-      "outletId": "kedaton",
-      "outletName": "Outlet Kedaton",
-      "customerName": "Ahmad Fauzi",
-      "customerPhone": "0812-1122-3344",
-      "deliveryMode": "delivery",
-      "address": "Jl. ZA Pagar Alam No. 10, Rajabasa",
-      "paymentMethod": "QRIS",
-      "paymentStatus": "Lunas",
-      "items": [
-        {
-          "productId": "lotus-biscoff",
-          "productName": "Lotus Biscoff",
-          "qty": 2,
-          "price": 25000,
-          "subtotal": 50000,
-          "image": "https://lh3.googleusercontent.com/aida-public/AB6AXuBRG3112EulcGHqclsC_J_bZOSIAZiBP2pfPliIi2R9ZOddlVU1j-9BbqEUb46IwRite1_4fgT1Ei_TXwkmhHYKlAD_yqC-Qq3Dwx945b_JDsCrJd-uwHs5CHh4J5Ai11J8YhlXrzyWQSx-nrrMnBkAxjld9IilwrR4xJ94ozO3N6X4bdRKEwkuE4M8UuqSoVoOPBw9IJUqZWykS3tSBdJMzAo-3NfL8yaV4bfV4fdg"
-        },
-        {
-          "productId": "choco-cheese",
-          "productName": "Choco Cheese",
-          "qty": 1,
-          "price": 25000,
-          "subtotal": 25000,
-          "image": "https://lh3.googleusercontent.com/aida-public/AB6AXuB9FsSQ3LGQTktBmGhp8tUVbKFAu2D7odd0BVzUNJ4dsFpzeDOZepGpnotdq1IIdZ3cLPaLFdYNtokuVd7xeH3oEDcmm8VPwfZUVcVNgKJv6XV06RgOayepFBcbj5EI5YsLruBrNUSrHRNxFwELHGkQj2FQ_TPGD-Z7-5A2DJf5s6fLh67yf0YOyhpw5kmXzn84mSne0FRRilCieJ2_xhxEPQMdiVgVxVrfSOoxdHIw"
-        }
-      ],
-      "totalQty": 3,
-      "totalPrice": 75000,
-      "status": "Baru",
-      "readByOutlet": false
-    },
-    {
-      "id": "CH-4733",
-      "createdAt": "Hari ini (15:58 WIB)",
-      "outletId": "kedaton",
-      "outletName": "Outlet Kedaton",
-      "customerName": "Dimas Pratama",
-      "customerPhone": "0812-7788-9900",
-      "deliveryMode": "delivery",
-      "address": "Jl. Teuku Umar No. 45, Kedaton",
-      "paymentMethod": "QRIS",
-      "paymentStatus": "Lunas",
-      "items": [
-        {
-          "productId": "lotus-biscoff",
-          "productName": "Lotus Biscoff",
-          "qty": 2,
-          "price": 25000,
-          "subtotal": 50000,
-          "image": "https://lh3.googleusercontent.com/aida-public/AB6AXuBRG3112EulcGHqclsC_J_bZOSIAZiBP2pfPliIi2R9ZOddlVU1j-9BbqEUb46IwRite1_4fgT1Ei_TXwkmhHYKlAD_yqC-Qq3Dwx945b_JDsCrJd-uwHs5CHh4J5Ai11J8YhlXrzyWQSx-nrrMnBkAxjld9IilwrR4xJ94ozO3N6X4bdRKEwkuE4M8UuqSoVoOPBw9IJUqZWykS3tSBdJMzAo-3NfL8yaV4bfV4fdg"
-        },
-        {
-          "productId": "choco-cheese",
-          "productName": "Choco Cheese",
-          "qty": 1,
-          "price": 25000,
-          "subtotal": 25000,
-          "image": "https://lh3.googleusercontent.com/aida-public/AB6AXuB9FsSQ3LGQTktBmGhp8tUVbKFAu2D7odd0BVzUNJ4dsFpzeDOZepGpnotdq1IIdZ3cLPaLFdYNtokuVd7xeH3oEDcmm8VPwfZUVcVNgKJv6XV06RgOayepFBcbj5EI5YsLruBrNUSrHRNxFwELHGkQj2FQ_TPGD-Z7-5A2DJf5s6fLh67yf0YOyhpw5kmXzn84mSne0FRRilCieJ2_xhxEPQMdiVgVxVrfSOoxdHIw"
-        }
-      ],
-      "totalQty": 3,
-      "totalPrice": 75000,
-      "status": "Baru",
-      "readByOutlet": false
-    },
-    {
       "id": "CH-8921",
       "createdAt": "Baru saja (14:32 WIB)",
       "outletId": "kedaton",
@@ -163,7 +95,7 @@
     "kedaton": {
       "lotus-biscoff": {
         "productId": "lotus-biscoff",
-        "stock": 21,
+        "stock": 25,
         "minAlertThreshold": 5,
         "maxCapacity": 30
       },
@@ -175,7 +107,7 @@
       },
       "choco-cheese": {
         "productId": "choco-cheese",
-        "stock": 10,
+        "stock": 12,
         "minAlertThreshold": 5,
         "maxCapacity": 30
       },
@@ -540,10 +472,10 @@
       "fromOutletOrKitchen": "Dapur Utama Central Kedaton",
       "targetOutletId": "kedaton",
       "targetOutletName": "Outlet Kedaton",
-      "courierName": "Kurir Supri (Internal Armada 01)",
-      "courierPhone": "0812-9876-1100",
+      "courierName": "Driver Online (GoSend Instant)",
+      "courierPhone": "Via Aplikasi Gojek",
       "status": "Selesai & Diterima",
-      "notes": "Kirim batch pagi freshly baked"
+      "notes": "Kirim batch pagi freshly baked via driver online"
     },
     {
       "id": "TRX-102",
@@ -553,10 +485,10 @@
       "fromOutletOrKitchen": "Dapur Utama Central Kedaton",
       "targetOutletId": "pahoman",
       "targetOutletName": "Outlet Pahoman",
-      "courierName": "Kurir Andi (Internal Armada 02)",
-      "courierPhone": "0813-4455-6677",
+      "courierName": "Driver Online (GrabExpress Instant)",
+      "courierPhone": "Via Aplikasi Grab",
       "status": "Dalam Perjalanan",
-      "notes": "Restok darurat varian habiss"
+      "notes": "Restok darurat varian habis via driver online"
     },
     {
       "id": "TRX-103",
@@ -566,12 +498,12 @@
       "fromOutletOrKitchen": "Dapur Utama Central Kedaton",
       "targetOutletId": "korpri",
       "targetOutletName": "Outlet Korpri",
-      "courierName": "Kurir Supri (Internal Armada 01)",
-      "courierPhone": "0812-9876-1100",
+      "courierName": "Driver Online (GoSend Instant)",
+      "courierPhone": "Via Aplikasi Gojek",
       "status": "Disiapkan",
-      "notes": "Sedang dikemas dalam thermal box"
+      "notes": "Sedang dikemas dalam thermal box untuk driver online"
     }
   ],
-  "lastUpdated": "2026-11-12T16:00:15.668Z",
-  "version": 22
+  "lastUpdated": "2026-12-06T01:57:09.766Z",
+  "version": 4
 }

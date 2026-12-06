@@ -7,7 +7,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
-import { apiRouter } from './src/server/api';
+import { apiRouter } from './src/server/api.ts';
 
 dotenv.config();
 

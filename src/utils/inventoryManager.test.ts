@@ -50,3 +50,42 @@ test('dispatchStockTransfer handles stock increments correctly upon delivery', (
   assert.equal(res.success, true);
   assert.equal(res.updatedStocks.kedaton['choco-crunchy'].stock, 10);
 });
+
+test('dispatchStockTransfer matches capitalized display productName and branch aliases', () => {
+  const initialData = {
+    kedaton: mockStocks,
+    'uin-sukarame': {
+      'lotus-biscoff': { productId: 'lotus-biscoff', stock: 3, minAlertThreshold: 5, maxCapacity: 30 },
+    },
+  };
+
+  const resKedaton = dispatchStockTransfer(initialData, {
+    id: 'TRX-201',
+    timestamp: '2026-11-12 10:30',
+    productName: 'Lotus Biscoff',
+    quantity: 20,
+    fromOutletOrKitchen: 'Dapur Utama',
+    targetOutletId: 'kedaton',
+    targetOutletName: 'Outlet Kedaton',
+    courierName: 'Kurir Supri',
+    courierPhone: '0812',
+    status: 'Selesai & Diterima',
+  });
+  assert.equal(resKedaton.success, true);
+  assert.equal(resKedaton.updatedStocks.kedaton['lotus-biscoff'].stock, 23);
+
+  const resUin = dispatchStockTransfer(initialData, {
+    id: 'TRX-202',
+    timestamp: '2026-11-12 10:45',
+    productName: 'Lotus Biscoff',
+    quantity: 15,
+    fromOutletOrKitchen: 'Dapur Utama',
+    targetOutletId: 'uin',
+    targetOutletName: 'Outlet UIN Sukarame',
+    courierName: 'Kurir Andi',
+    courierPhone: '0813',
+    status: 'Selesai & Diterima',
+  });
+  assert.equal(resUin.success, true);
+  assert.equal(resUin.updatedStocks['uin-sukarame']['lotus-biscoff'].stock, 18);
+});

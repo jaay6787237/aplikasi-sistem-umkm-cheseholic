@@ -9,7 +9,7 @@ export interface UserAccount {
   username: string;
   password: string; // Pre-configured default password
   name: string;
-  role: 'outlet' | 'kitchen' | 'courier' | 'admin';
+  role: 'outlet' | 'kitchen' | 'admin';
   outletId?: string; // Required for 'outlet' role
   locationDesc?: string;
   badgeColor: string;
@@ -23,7 +23,7 @@ export const CHEESEHOLIC_ACCOUNTS: UserAccount[] = [
     password: 'dapurcheese123',
     name: 'Pusat Produksi (Dapur Utama)',
     role: 'kitchen',
-    locationDesc: 'Dapur Utama Baking & Pengiriman Batch',
+    locationDesc: 'Dapur Utama Baking & Pengiriman Batch via Driver Online',
     badgeColor: 'bg-amber-600 text-white',
   },
 
@@ -87,18 +87,7 @@ export const CHEESEHOLIC_ACCOUNTS: UserAccount[] = [
     badgeColor: 'bg-[#311309] text-white',
   },
 
-  // 7. Armada Kurir Logistik
-  {
-    id: 'acc-courier',
-    username: 'kurir.logistik',
-    password: 'kurir123',
-    name: 'Armada Kurir Logistik',
-    role: 'courier',
-    locationDesc: 'Tim Pengantaran Pasokan Stok & Delivery',
-    badgeColor: 'bg-[#25D366] text-white',
-  },
-
-  // 8. Executive Admin / Owner
+  // 7. Executive Admin / Owner
   {
     id: 'acc-admin',
     username: 'admin.pusat',

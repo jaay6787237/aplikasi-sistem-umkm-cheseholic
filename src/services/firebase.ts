@@ -8,10 +8,12 @@ import { getAuth } from 'firebase/auth';
 import {
   getFirestore,
   doc,
+  getDoc,
   getDocFromServer,
   collection,
   onSnapshot,
   setDoc,
+  updateDoc,
   getDocs,
   query,
   orderBy,
@@ -19,9 +21,14 @@ import {
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 import { DirectOrder, OrderStatus } from '../utils/orderManager';
-import { VariantStock, StockDispatchLog } from '../utils/inventoryManager';
+import { VariantStock, StockDispatchLog, DispatchStatus } from '../utils/inventoryManager';
 import { INITIAL_OUTLET_STOCKS, INITIAL_DISPATCH_LOGS } from '../data/initialInventory';
 import { INITIAL_DIRECT_ORDERS } from '../utils/orderManager';
+import {
+  cleanForFirestore,
+  buildOrderFirestorePayload,
+  buildDispatchFirestorePayload,
+} from '../utils/firestoreSanitize';
 
 const app = initializeApp(firebaseConfig);
 
@@ -47,6 +54,13 @@ export interface FirestoreErrorInfo {
   authInfo: {
     userId?: string | null;
     email?: string | null;
+    emailVerified?: boolean | null;
+    isAnonymous?: boolean | null;
+    tenantId?: string | null;
+    providerInfo?: {
+      providerId?: string | null;
+      email?: string | null;
+    }[];
   };
 }
 
@@ -56,6 +70,14 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
     authInfo: {
       userId: auth.currentUser?.uid,
       email: auth.currentUser?.email,
+      emailVerified: auth.currentUser?.emailVerified,
+      isAnonymous: auth.currentUser?.isAnonymous,
+      tenantId: auth.currentUser?.tenantId,
+      providerInfo:
+        auth.currentUser?.providerData?.map((provider) => ({
+          providerId: provider.providerId,
+          email: provider.email,
+        })) || [],
     },
     operationType,
     path,
@@ -119,26 +141,6 @@ export function subscribeToOrders(
   );
 }
 
-// Sanitizer to strip undefined fields so Firestore setDoc never rejects with "Unsupported field value: undefined"
-export function cleanForFirestore(obj: any): any {
-  if (obj === undefined) return null;
-  if (obj === null) return null;
-  if (Array.isArray(obj)) {
-    return obj.map(cleanForFirestore);
-  }
-  if (typeof obj === 'object') {
-    const clean: Record<string, any> = {};
-    for (const key of Object.keys(obj)) {
-      const val = obj[key];
-      if (val !== undefined) {
-        clean[key] = cleanForFirestore(val);
-      }
-    }
-    return clean;
-  }
-  return obj;
-}
-
 /**
  * Save / Upsert an Order directly to Firestore
  */
@@ -146,12 +148,7 @@ export async function saveOrderToFirestore(order: DirectOrder): Promise<boolean>
   const path = `${ORDERS_COLLECTION}/${order.id}`;
   try {
     const docRef = doc(db, ORDERS_COLLECTION, order.id);
-    const payload = cleanForFirestore({
-      ...order,
-      notes: order.notes || '',
-      address: order.address || '',
-      updatedAt: new Date().toISOString(),
-    });
+    const payload = buildOrderFirestorePayload(order);
     await setDoc(docRef, payload, { merge: true });
     return true;
   } catch (err) {
@@ -160,16 +157,34 @@ export async function saveOrderToFirestore(order: DirectOrder): Promise<boolean>
 }
 
 /**
- * Update an Order status in Firestore
+ * Update an Order status in Firestore.
+ * If the order document doesn't exist in Firestore yet (e.g. synced from local DB),
+ * creates the full document from fallbackOrder so Firestore create rules are satisfied.
  */
-export async function updateOrderStatusInFirestore(orderId: string, status: OrderStatus): Promise<boolean> {
+export async function updateOrderStatusInFirestore(
+  orderId: string,
+  status: OrderStatus,
+  fallbackOrder?: DirectOrder
+): Promise<boolean> {
   const path = `${ORDERS_COLLECTION}/${orderId}`;
   try {
     const docRef = doc(db, ORDERS_COLLECTION, orderId);
-    await setDoc(docRef, {
+    const snap = await getDoc(docRef);
+    const updatedAt = new Date().toISOString();
+
+    if (!snap.exists()) {
+      if (!fallbackOrder) {
+        return false;
+      }
+      const fullPayload = buildOrderFirestorePayload(fallbackOrder, status, updatedAt);
+      await setDoc(docRef, fullPayload);
+      return true;
+    }
+
+    await updateDoc(docRef, {
       status,
-      updatedAt: new Date().toISOString(),
-    }, { merge: true });
+      updatedAt,
+    });
     return true;
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, path);
@@ -231,16 +246,39 @@ export async function saveDispatchToFirestore(log: StockDispatchLog): Promise<bo
   const path = `${DISPATCH_COLLECTION}/${log.id}`;
   try {
     const docRef = doc(db, DISPATCH_COLLECTION, log.id);
-    const payload = cleanForFirestore({
-      ...log,
-      notes: log.notes || '',
-      courierPhone: log.courierPhone || '',
-      updatedAt: new Date().toISOString(),
-    });
+    const payload = buildDispatchFirestorePayload(log);
     await setDoc(docRef, payload, { merge: true });
     return true;
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export async function updateDispatchStatusInFirestore(
+  logId: string,
+  status: DispatchStatus,
+  fallbackLog?: StockDispatchLog
+): Promise<boolean> {
+  const path = `${DISPATCH_COLLECTION}/${logId}`;
+  try {
+    const docRef = doc(db, DISPATCH_COLLECTION, logId);
+    const snap = await getDoc(docRef);
+    const updatedAt = new Date().toISOString();
+
+    if (!snap.exists()) {
+      if (!fallbackLog) return false;
+      const fullPayload = buildDispatchFirestorePayload(fallbackLog, status, updatedAt);
+      await setDoc(docRef, fullPayload);
+      return true;
+    }
+
+    await updateDoc(docRef, {
+      status,
+      updatedAt,
+    });
+    return true;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, path);
   }
 }
 
