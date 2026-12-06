@@ -62,6 +62,7 @@ export default function App() {
 
   // Sync state
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('connected');
+  const [isInitialLoading, setIsInitialLoading] = useState<boolean>(() => !initialCache.orders.length);
   const [lastSyncTime, setLastSyncTime] = useState<string>('Baru saja');
   const [isSyncModalOpen, setIsSyncModalOpen] = useState<boolean>(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -178,6 +179,8 @@ export default function App() {
       }
     } catch {
       setSyncStatus('offline');
+    } finally {
+      setIsInitialLoading(false);
     }
   }, [currentSession?.outletId, addToast, notifyArrivedDispatches]);
 
@@ -489,78 +492,85 @@ export default function App() {
         syncStatus={syncStatus}
       />
 
-      {/* Main Content Area */}
+      {/* Main Content Area with Page Transition */}
       <main className="flex-1 w-full pt-16">
-        {(activeTab === 'menu' || (activeTab === 'staff-portal' && !isStaffLoggedIn)) && (
-          <MenuStorefrontScreen
-            products={CHEESEHOLIC_PRODUCTS}
-            outlets={CHEESEHOLIC_OUTLETS}
-            cart={cart}
-            updateQty={updateQty}
-            onOpenCheckoutDrawer={() => setIsCartModalOpen(true)}
-            onGoToCabang={() => setActiveTab('cabang')}
-            onGoToAdmin={() => handleTabChange('staff-portal')}
-            isStaffLoggedIn={isStaffLoggedIn}
-          />
-        )}
+        <div
+          key={activeTab === 'staff-portal' && !isStaffLoggedIn ? 'menu' : activeTab}
+          data-testid="page-transition-container"
+          className="page-transition-enter"
+        >
+          {(activeTab === 'menu' || (activeTab === 'staff-portal' && !isStaffLoggedIn)) && (
+            <MenuStorefrontScreen
+              products={CHEESEHOLIC_PRODUCTS}
+              outlets={CHEESEHOLIC_OUTLETS}
+              cart={cart}
+              updateQty={updateQty}
+              onOpenCheckoutDrawer={() => setIsCartModalOpen(true)}
+              onGoToCabang={() => setActiveTab('cabang')}
+              onGoToAdmin={() => handleTabChange('staff-portal')}
+              isStaffLoggedIn={isStaffLoggedIn}
+              isLoading={isInitialLoading}
+            />
+          )}
 
-        {activeTab === 'order' && (
-          <DirectOrderScreen
-            products={CHEESEHOLIC_PRODUCTS}
-            outlets={CHEESEHOLIC_OUTLETS}
-            cart={cart}
-            updateQty={updateQty}
-            setCartDirect={setCartDirect}
-            clearCart={clearCart}
-            selectedOutletId={selectedOutletId || 'kedaton'}
-            setSelectedOutletId={setSelectedOutletId}
-            inventoryState={inventoryState}
-            onOrderCreated={handleOrderCreated}
-          />
-        )}
+          {activeTab === 'order' && (
+            <DirectOrderScreen
+              products={CHEESEHOLIC_PRODUCTS}
+              outlets={CHEESEHOLIC_OUTLETS}
+              cart={cart}
+              updateQty={updateQty}
+              setCartDirect={setCartDirect}
+              clearCart={clearCart}
+              selectedOutletId={selectedOutletId || 'kedaton'}
+              setSelectedOutletId={setSelectedOutletId}
+              inventoryState={inventoryState}
+              onOrderCreated={handleOrderCreated}
+            />
+          )}
 
-        {activeTab === 'cabang' && (
-          <OutletsScreen
-            outlets={CHEESEHOLIC_OUTLETS}
-            onSelectOutletForOrder={(outletId) => {
-              sounds.playPop();
-              setSelectedOutletId(outletId);
-              setActiveTab('menu');
-              setIsCartModalOpen(true);
-            }}
-          />
-        )}
+          {activeTab === 'cabang' && (
+            <OutletsScreen
+              outlets={CHEESEHOLIC_OUTLETS}
+              onSelectOutletForOrder={(outletId) => {
+                sounds.playPop();
+                setSelectedOutletId(outletId);
+                setActiveTab('menu');
+                setIsCartModalOpen(true);
+              }}
+            />
+          )}
 
-        {activeTab === 'staff-portal' && isStaffLoggedIn && (
-          <AdminStaffPortal
-            products={CHEESEHOLIC_PRODUCTS}
-            outlets={CHEESEHOLIC_OUTLETS}
-            currentSession={currentSession}
-            onLoginSuccess={(session) => {
-              sounds.playSuccess();
-              setCurrentSession(session);
-              addToast('Login Berhasil', `Selamat datang di terminal ${session.name}`, 'success');
-            }}
-            onLogout={() => {
-              sounds.playPop();
-              void logoutStaffAccount();
-              setCurrentSession(null);
-              setActiveTab('menu');
-              addToast('Logout', 'Anda telah keluar dari akun staf.', 'info');
-            }}
-            openLoginModal={() => setIsLoginModalOpen(true)}
-            orders={orders}
-            onUpdateOrderStatus={handleUpdateOrderStatus}
-            inventoryState={inventoryState}
-            onUpdateStock={handleUpdateStock}
-            dispatchLogs={dispatchLogs}
-            onAddDispatchLog={handleAddDispatchLog}
-            onUpdateCourierStatus={handleUpdateCourierStatus}
-            onNavigateToTab={(tab) => handleTabChange(tab as NavTab)}
-            syncStatus={syncStatus}
-            openSyncModal={() => setIsSyncModalOpen(true)}
-          />
-        )}
+          {activeTab === 'staff-portal' && isStaffLoggedIn && (
+            <AdminStaffPortal
+              products={CHEESEHOLIC_PRODUCTS}
+              outlets={CHEESEHOLIC_OUTLETS}
+              currentSession={currentSession}
+              onLoginSuccess={(session) => {
+                sounds.playSuccess();
+                setCurrentSession(session);
+                addToast('Login Berhasil', `Selamat datang di terminal ${session.name}`, 'success');
+              }}
+              onLogout={() => {
+                sounds.playPop();
+                void logoutStaffAccount();
+                setCurrentSession(null);
+                setActiveTab('menu');
+                addToast('Logout', 'Anda telah keluar dari akun staf.', 'info');
+              }}
+              openLoginModal={() => setIsLoginModalOpen(true)}
+              orders={orders}
+              onUpdateOrderStatus={handleUpdateOrderStatus}
+              inventoryState={inventoryState}
+              onUpdateStock={handleUpdateStock}
+              dispatchLogs={dispatchLogs}
+              onAddDispatchLog={handleAddDispatchLog}
+              onUpdateCourierStatus={handleUpdateCourierStatus}
+              onNavigateToTab={(tab) => handleTabChange(tab as NavTab)}
+              syncStatus={syncStatus}
+              openSyncModal={() => setIsSyncModalOpen(true)}
+            />
+          )}
+        </div>
       </main>
 
       {/* Slide-Over Checkout Drawer */}

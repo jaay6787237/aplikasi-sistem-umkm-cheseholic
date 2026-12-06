@@ -27,12 +27,19 @@ export const OutletsScreen: React.FC<OutletsScreenProps> = ({
       {/* Header Banner */}
       <div className="py-6 sm:py-8 flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#D2C5AB]/40">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-[#8B4F2F] font-headline text-xs font-bold uppercase tracking-wider mb-1">
-            <span className="material-symbols-outlined text-base">store</span>
-            <span>CABANG RESMI BANDAR LAMPUNG</span>
-          </div>
-          <h1 className="font-headline font-extrabold text-2xl sm:text-3xl text-[#311309] tracking-tight">
-            5 Lokasi Gerai &amp; Outlet Cheeseholic
+          <span className="text-mask-wrap">
+            <span className="text-mask-reveal inline-flex items-center gap-1.5 text-[#8B4F2F] font-headline text-xs font-bold uppercase tracking-wider mb-1">
+              <span className="material-symbols-outlined text-base">store</span>
+              <span>CABANG RESMI BANDAR LAMPUNG</span>
+            </span>
+          </span>
+          <h1 className="text-mask-wrap font-headline font-extrabold text-2xl sm:text-3xl text-[#311309] tracking-tight">
+            <span
+              className="text-mask-reveal"
+              style={{ '--mask-delay': '65ms' } as React.CSSProperties}
+            >
+              5 Lokasi Gerai &amp; Outlet Cheeseholic
+            </span>
           </h1>
           <p className="font-body text-xs sm:text-sm text-[#4F4632] mt-1">
             Kunjungi gerai terdekat kami untuk take away langsung, pesan drive-thru, atau kirim instant via kurir/ojol.
@@ -44,7 +51,7 @@ export const OutletsScreen: React.FC<OutletsScreenProps> = ({
           <button
             type="button"
             onClick={() => setSelectedView('cards')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold font-headline transition-all cursor-pointer ${
+            className={`btn-press px-3 py-1.5 rounded-lg text-xs font-bold font-headline cursor-pointer ${
               selectedView === 'cards'
                 ? 'bg-[#FFC700] text-[#311309] shadow-xs'
                 : 'text-[#4F4632] hover:text-[#311309]'
@@ -55,7 +62,7 @@ export const OutletsScreen: React.FC<OutletsScreenProps> = ({
           <button
             type="button"
             onClick={() => setSelectedView('poster')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold font-headline transition-all cursor-pointer ${
+            className={`btn-press px-3 py-1.5 rounded-lg text-xs font-bold font-headline cursor-pointer ${
               selectedView === 'poster'
                 ? 'bg-[#FFC700] text-[#311309] shadow-xs'
                 : 'text-[#4F4632] hover:text-[#311309]'
@@ -66,10 +73,10 @@ export const OutletsScreen: React.FC<OutletsScreenProps> = ({
         </div>
       </div>
 
-      {/* POSTER VIEW */}
+      {/* POSTER VIEW vs INTERACTIVE CARDS VIEW WITH PAGE TRANSITION */}
       {selectedView === 'poster' ? (
-        <div className="py-6 flex flex-col items-center justify-center">
-          <div className="w-full max-w-md bg-[#FFC700] rounded-3xl p-6 sm:p-8 shadow-xl border-4 border-[#311309] text-[#311309]">
+        <div key="poster" className="page-transition-enter py-6 flex flex-col items-center justify-center">
+          <div className="card-interactive w-full max-w-md bg-[#FFC700] rounded-3xl p-6 sm:p-8 shadow-xl border-4 border-[#311309] text-[#311309]">
             <div className="text-center pb-6">
               <h2 className="font-headline font-black text-3xl tracking-tight uppercase">
                 CHEESEHOLIC
@@ -102,7 +109,7 @@ export const OutletsScreen: React.FC<OutletsScreenProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectOutletForOrder(outlets[0].id)}
-                className="w-full py-3 bg-[#311309] text-[#FFC700] font-headline font-bold text-sm rounded-2xl shadow-md active:scale-95 transition-transform cursor-pointer"
+                className="btn-press w-full py-3 bg-[#311309] text-[#FFC700] font-headline font-bold text-sm rounded-2xl shadow-md cursor-pointer"
               >
                 Pesan via WhatsApp Sekarang
               </button>
@@ -111,7 +118,7 @@ export const OutletsScreen: React.FC<OutletsScreenProps> = ({
         </div>
       ) : (
         /* INTERACTIVE CARDS VIEW */
-        <div className="py-6 space-y-6">
+        <div key="cards" className="page-transition-enter py-6 space-y-6">
           {/* Search bar */}
           <div className="relative max-w-md">
             <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-[#81765F] text-lg">
@@ -130,7 +137,7 @@ export const OutletsScreen: React.FC<OutletsScreenProps> = ({
             {filteredOutlets.map((outlet) => (
               <div
                 key={outlet.id}
-                className="bg-white rounded-2xl p-5 shadow-sm border border-[#D2C5AB]/30 flex flex-col justify-between gap-4 hover:shadow-md transition-shadow"
+                className="card-interactive bg-white rounded-2xl p-5 shadow-sm border border-[#D2C5AB]/30 flex flex-col justify-between gap-4"
               >
                 <div>
                   <div className="flex items-center justify-between flex-wrap gap-2 mb-2">
@@ -182,7 +189,7 @@ export const OutletsScreen: React.FC<OutletsScreenProps> = ({
                     href={outlet.mapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="py-2 px-3 rounded-xl bg-[#FFF1ED] hover:bg-[#FFE9E3] text-[#8B4F2F] font-headline font-bold text-xs flex items-center justify-center gap-1.5 transition-colors border border-[#8B4F2F]/20"
+                    className="btn-press py-2 px-3 rounded-xl bg-[#FFF1ED] hover:bg-[#FFE9E3] text-[#8B4F2F] font-headline font-bold text-xs flex items-center justify-center gap-1.5 border border-[#8B4F2F]/20"
                   >
                     <span className="material-symbols-outlined text-sm">navigation</span>
                     <span>Buka di Maps</span>
@@ -191,7 +198,7 @@ export const OutletsScreen: React.FC<OutletsScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => onSelectOutletForOrder(outlet.id)}
-                    className="py-2 px-3 rounded-xl bg-[#25D366] hover:bg-[#20BD5A] text-white font-headline font-bold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-xs active:scale-95 cursor-pointer"
+                    className="btn-press py-2 px-3 rounded-xl bg-[#25D366] hover:bg-[#20BD5A] text-white font-headline font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-sm">send_to_mobile</span>
                     <span>Pesan di Sini</span>
@@ -219,7 +226,7 @@ export const OutletsScreen: React.FC<OutletsScreenProps> = ({
             <button
               type="button"
               onClick={() => onSelectOutletForOrder(outlets[0].id)}
-              className="py-3 px-6 rounded-full bg-[#FFC700] hover:bg-[#F5BF00] text-[#311309] font-headline font-bold text-sm shadow-md active:scale-95 transition-all cursor-pointer shrink-0"
+              className="btn-press py-3 px-6 rounded-full bg-[#FFC700] hover:bg-[#F5BF00] text-[#311309] font-headline font-bold text-sm shadow-md cursor-pointer shrink-0"
             >
               Order Delivery Sekarang
             </button>

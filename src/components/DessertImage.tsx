@@ -1,10 +1,12 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 
 interface DessertImageProps {
   src: string;
   alt: string;
   accentColor?: string;
   className?: string;
+  imgClassName?: string;
+  style?: React.CSSProperties;
   loading?: 'lazy' | 'eager';
 }
 
@@ -34,25 +36,54 @@ export const DessertImage: React.FC<DessertImageProps> = ({
   alt,
   accentColor = '#EA580C',
   className = '',
+  imgClassName = '',
+  style,
   loading = 'lazy',
 }) => {
   const [hasError, setHasError] = useState(false);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
 
   const fallbackSrc = useMemo(
     () => buildFallbackSvgUri(alt, accentColor),
     [alt, accentColor]
   );
 
+  useEffect(() => {
+    setHasError(false);
+    if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
+      setIsLoaded(true);
+    } else {
+      setIsLoaded(false);
+    }
+  }, [src]);
+
+  const showShimmer = !isLoaded && !hasError && Boolean(src);
+
   return (
-    <img
-      src={hasError || !src ? fallbackSrc : src}
-      alt={alt}
-      referrerPolicy="no-referrer"
-      loading={loading}
-      onError={() => {
-        if (!hasError) setHasError(true);
-      }}
-      className={className}
-    />
+    <div className={`relative overflow-hidden ${className}`} style={style}>
+      {showShimmer && (
+        <div
+          aria-hidden="true"
+          data-testid="image-skeleton-shimmer"
+          className="absolute inset-0 skeleton-shimmer"
+        />
+      )}
+      <img
+        ref={imgRef}
+        src={hasError || !src ? fallbackSrc : src}
+        alt={alt}
+        referrerPolicy="no-referrer"
+        loading={loading}
+        onLoad={() => setIsLoaded(true)}
+        onError={() => {
+          if (!hasError) setHasError(true);
+          setIsLoaded(true);
+        }}
+        className={`w-full h-full object-cover transition-opacity duration-300 ${
+          isLoaded || hasError || !src ? 'opacity-100' : 'opacity-0'
+        } ${imgClassName}`}
+      />
+    </div>
   );
 };

@@ -75,7 +75,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={() => handleNavClick('menu')}
-            className={`px-3.5 py-1.5 rounded-lg font-headline font-bold text-xs whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+            className={`btn-press px-3.5 py-1.5 rounded-lg font-headline font-bold text-xs whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'menu'
                 ? 'bg-[#311309] text-[#FFCC00] shadow-xs'
                 : 'text-[#311309] hover:bg-white/60'
@@ -87,7 +87,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={() => handleNavClick('order')}
-            className={`px-3.5 py-1.5 rounded-lg font-headline font-bold text-xs whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+            className={`btn-press px-3.5 py-1.5 rounded-lg font-headline font-bold text-xs whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'order'
                 ? 'bg-[#311309] text-[#FFCC00] shadow-xs'
                 : 'text-[#311309] hover:bg-white/60'
@@ -99,7 +99,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={() => handleNavClick('cabang')}
-            className={`px-3.5 py-1.5 rounded-lg font-headline font-bold text-xs whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+            className={`btn-press px-3.5 py-1.5 rounded-lg font-headline font-bold text-xs whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'cabang'
                 ? 'bg-[#311309] text-[#FFCC00] shadow-xs'
                 : 'text-[#311309] hover:bg-white/60'
@@ -113,7 +113,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               data-testid="nav-admin-dashboard"
               onClick={() => handleNavClick('staff-portal')}
-              className={`px-3.5 py-1.5 rounded-lg font-headline font-bold text-xs whitespace-nowrap shrink-0 transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`btn-press px-3.5 py-1.5 rounded-lg font-headline font-bold text-xs whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5 ${
                 activeTab === 'staff-portal'
                   ? 'bg-[#311309] text-[#FFCC00] shadow-xs'
                   : 'bg-white text-[#311309] hover:bg-[#FFF8E1]'
@@ -131,7 +131,7 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={toggleSound}
             title={audioActive ? 'Mute alert audio' : 'Enable alert audio'}
-            className="hidden sm:flex w-9 h-9 rounded-xl bg-white/80 hover:bg-white text-[#311309] items-center justify-center transition-colors cursor-pointer"
+            className="btn-press hidden sm:flex w-9 h-9 rounded-xl bg-white/80 hover:bg-white text-[#311309] items-center justify-center cursor-pointer"
             aria-label={audioActive ? 'Mute sound' : 'Enable sound'}
           >
             <span className="material-symbols-outlined text-lg">
@@ -146,7 +146,7 @@ export const Header: React.FC<HeaderProps> = ({
               sounds.playPop();
               openLoginModal();
             }}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/85 hover:bg-white text-[#311309] font-headline font-bold text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+            className="btn-press hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/85 hover:bg-white text-[#311309] font-headline font-bold text-xs whitespace-nowrap shrink-0 cursor-pointer"
           >
             <span className="material-symbols-outlined text-base">
               {currentUser ? 'verified_user' : 'person'}
@@ -161,7 +161,7 @@ export const Header: React.FC<HeaderProps> = ({
               openCartModal();
             }}
             data-testid="open-checkout-drawer"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white font-headline font-bold text-xs sm:text-sm shadow-sm active:scale-95 transition-all cursor-pointer whitespace-nowrap shrink-0"
+            className="btn-press inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white font-headline font-bold text-xs sm:text-sm shadow-sm cursor-pointer whitespace-nowrap shrink-0"
             aria-label={`Open checkout drawer (${cartCount} items)`}
           >
             <span className="material-symbols-outlined text-lg">shopping_bag</span>

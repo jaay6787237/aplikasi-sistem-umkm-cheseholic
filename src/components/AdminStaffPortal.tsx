@@ -282,7 +282,10 @@ export function AdminStaffPortal({
         </aside>
 
         {/* MAIN BRANCH-SPECIFIC WORKSPACE */}
-        <div className="flex-1 min-w-0 w-full">
+        <div
+          key={`${activeView}-${activeBranchId}`}
+          className="flex-1 min-w-0 w-full page-transition-enter"
+        >
           {activeView === 'central-monitoring' && isAdminPusat && (
             <CentralMonitoringView
               products={products}

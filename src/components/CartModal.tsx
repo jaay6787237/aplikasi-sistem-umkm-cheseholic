@@ -163,7 +163,7 @@ export const CartModal: React.FC<CartModalProps> = ({
             <button
               type="button"
               onClick={handleCloseDrawer}
-              className="w-full py-3 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded-xl font-headline font-extrabold text-sm cursor-pointer transition-colors"
+              className="btn-press w-full py-3 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded-xl font-headline font-extrabold text-sm cursor-pointer"
             >
               Back to Storefront
             </button>
@@ -227,7 +227,7 @@ export const CartModal: React.FC<CartModalProps> = ({
                           <button
                             type="button"
                             onClick={() => updateQty(item.product.id, -1)}
-                            className="w-6 h-6 rounded-lg bg-[#FFF8E1] text-[#311309] flex items-center justify-center text-xs font-bold cursor-pointer"
+                            className="btn-press w-6 h-6 rounded-lg bg-[#FFF8E1] text-[#311309] flex items-center justify-center text-xs font-bold cursor-pointer"
                             aria-label={`Decrease ${item.product.name}`}
                           >
                             -
@@ -238,7 +238,7 @@ export const CartModal: React.FC<CartModalProps> = ({
                           <button
                             type="button"
                             onClick={() => updateQty(item.product.id, 1)}
-                            className="w-6 h-6 rounded-lg bg-[#EA580C] text-white flex items-center justify-center text-xs font-bold cursor-pointer"
+                            className="btn-press w-6 h-6 rounded-lg bg-[#EA580C] text-white flex items-center justify-center text-xs font-bold cursor-pointer"
                             aria-label={`Increase ${item.product.name}`}
                           >
                             +
@@ -369,9 +369,9 @@ export const CartModal: React.FC<CartModalProps> = ({
                 type="submit"
                 data-testid="checkout-submit-btn"
                 disabled={!branchSelected || isSubmitting}
-                className={`w-full py-3.5 px-4 rounded-xl font-headline font-extrabold text-sm flex items-center justify-center gap-2 transition-all ${
+                className={`btn-press w-full py-3.5 px-4 rounded-xl font-headline font-extrabold text-sm flex items-center justify-center gap-2 ${
                   branchSelected && !isSubmitting
-                    ? 'bg-[#EA580C] hover:bg-[#C2410C] text-white shadow-md active:scale-98 cursor-pointer'
+                    ? 'bg-[#EA580C] hover:bg-[#C2410C] text-white shadow-md cursor-pointer'
                     : 'bg-stone-300 text-stone-500 cursor-not-allowed'
                 }`}
               >

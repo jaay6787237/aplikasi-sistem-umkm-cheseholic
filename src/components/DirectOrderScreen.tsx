@@ -10,6 +10,7 @@ import { VariantStock } from '../utils/inventoryManager';
 import { DirectOrder, DeliveryMode, PaymentMethod, generateOrderId, playOrderNotificationSound } from '../utils/orderManager';
 import { DOMISILI_AREAS, DomisiliArea } from '../data/domisiliAreas';
 import { normalizeBranchId } from '../utils/branchFilter';
+import { DessertImage } from './DessertImage';
 
 interface DirectOrderScreenProps {
   products: Product[];
@@ -140,8 +141,8 @@ export function DirectOrderScreen({
               <span className="material-symbols-outlined text-sm">bolt</span>
               Direct Order Website - Tanpa WA
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold font-headline tracking-tight text-[#311309]">
-              Pesan Cheesecake On-Site Direct
+            <h1 className="text-mask-wrap text-2xl sm:text-3xl font-extrabold font-headline tracking-tight text-[#311309]">
+              <span className="text-mask-reveal">Pesan Cheesecake On-Site Direct</span>
             </h1>
             <p className="text-xs sm:text-sm font-body text-[#311309]/80 mt-1 max-w-xl">
               Pilih wilayah domisili Anda untuk mendapatkan rekomendasi outlet terdekat otomatis agar ongkir lebih hemat &amp; pasokan fresh!
@@ -172,19 +173,29 @@ export function DirectOrderScreen({
               type="button"
               onClick={handleGpsDetect}
               disabled={gpsDetecting}
-              className="py-1.5 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-xl text-xs font-bold font-headline flex items-center gap-1 transition-colors cursor-pointer shrink-0 border border-emerald-200"
+              className="btn-press py-1.5 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-xl text-xs font-bold font-headline flex items-center gap-1 cursor-pointer shrink-0 border border-emerald-200"
             >
               <span className="material-symbols-outlined text-sm text-emerald-600">my_location</span>
               <span>{gpsDetecting ? 'Mendeteksi...' : 'Cari via GPS'}</span>
             </button>
           </div>
 
-          {/* GPS Message Alert */}
-          {gpsMessage && (
-            <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold flex items-center gap-2 animate-in fade-in">
-              <span className="material-symbols-outlined text-lg text-emerald-600">check_circle</span>
-              <span>{gpsMessage}</span>
+          {/* GPS Skeleton Shimmer Loading or Detected Alert */}
+          {gpsDetecting ? (
+            <div
+              aria-busy="true"
+              className="p-3.5 rounded-2xl border border-emerald-200 bg-emerald-50/40 space-y-2"
+            >
+              <div className="h-3.5 w-2/3 rounded-md skeleton-shimmer" />
+              <div className="h-3 w-1/2 rounded-md skeleton-shimmer" />
             </div>
+          ) : (
+            gpsMessage && (
+              <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold flex items-center gap-2 page-transition-enter">
+                <span className="material-symbols-outlined text-lg text-emerald-600">check_circle</span>
+                <span>{gpsMessage}</span>
+              </div>
+            )
           )}
 
           {/* Selector Wilayah Domisili */}
@@ -200,7 +211,7 @@ export function DirectOrderScreen({
                     type="button"
                     key={area.id}
                     onClick={() => handleAreaSelect(area)}
-                    className={`p-3 rounded-2xl text-left border-2 transition-all cursor-pointer flex flex-col justify-between gap-1.5 ${
+                    className={`btn-press p-3 rounded-2xl text-left border-2 cursor-pointer flex flex-col justify-between gap-1.5 ${
                       isSelectedArea
                         ? 'border-[#311309] bg-[#311309] text-white shadow-md'
                         : 'border-gray-100 bg-gray-50 hover:bg-gray-100 text-gray-800'
@@ -253,7 +264,7 @@ export function DirectOrderScreen({
                     type="button"
                     key={outlet.id}
                     onClick={() => setSelectedOutletId(outlet.id)}
-                    className={`p-3.5 rounded-2xl text-left border-2 transition-all cursor-pointer flex flex-col justify-between gap-2 relative ${
+                    className={`btn-press card-interactive p-3.5 rounded-2xl text-left border-2 cursor-pointer flex flex-col justify-between gap-2 relative ${
                       isSelected
                         ? 'border-[#FFC700] bg-[#FFFDF0] shadow-md ring-2 ring-[#FFC700]/30'
                         : 'border-gray-100 bg-gray-50/50 hover:bg-gray-50 hover:border-gray-200'
@@ -325,7 +336,7 @@ export function DirectOrderScreen({
               return (
                 <div
                   key={product.id}
-                  className={`p-3 rounded-2xl border flex gap-3 items-center transition-all ${
+                  className={`card-interactive p-3 rounded-2xl border flex gap-3 items-center ${
                     currentQty > 0
                       ? 'border-[#FFC700] bg-[#FFFDF5] shadow-sm'
                       : isOutOfStock
@@ -333,10 +344,11 @@ export function DirectOrderScreen({
                       : 'border-gray-100 bg-white hover:border-gray-200'
                   }`}
                 >
-                  <img
+                  <DessertImage
                     src={product.image}
                     alt={product.name}
-                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover shrink-0 border border-black/5"
+                    accentColor={product.headerColor}
+                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl shrink-0 border border-black/5"
                   />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
@@ -378,7 +390,7 @@ export function DirectOrderScreen({
                           type="button"
                           onClick={() => updateQty(product.id, -1)}
                           disabled={currentQty === 0}
-                          className="w-7 h-7 rounded-lg bg-white text-[#311309] disabled:opacity-30 font-bold flex items-center justify-center shadow-xs active:scale-95 transition-all cursor-pointer"
+                          className="btn-press w-7 h-7 rounded-lg bg-white text-[#311309] disabled:opacity-30 font-bold flex items-center justify-center shadow-xs cursor-pointer"
                         >
                           -
                         </button>
@@ -389,7 +401,7 @@ export function DirectOrderScreen({
                           type="button"
                           onClick={() => updateQty(product.id, 1)}
                           disabled={currentQty >= availableStock}
-                          className="w-7 h-7 rounded-lg bg-[#FFC700] text-[#311309] font-bold flex items-center justify-center shadow-xs active:scale-95 transition-all cursor-pointer disabled:opacity-40"
+                          className="btn-press w-7 h-7 rounded-lg bg-[#FFC700] text-[#311309] font-bold flex items-center justify-center shadow-xs cursor-pointer disabled:opacity-40"
                         >
                           +
                         </button>
@@ -615,7 +627,7 @@ export function DirectOrderScreen({
           <button
             type="submit"
             disabled={totals.totalQty === 0}
-            className="w-full py-4 bg-[#FFC700] hover:bg-[#FFA800] text-[#311309] disabled:opacity-40 font-headline font-extrabold text-base sm:text-lg rounded-2xl shadow-lg hover:shadow-xl active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="btn-press w-full py-4 bg-[#FFC700] hover:bg-[#FFA800] text-[#311309] disabled:opacity-40 font-headline font-extrabold text-base sm:text-lg rounded-2xl shadow-lg hover:shadow-xl flex items-center justify-center gap-2 cursor-pointer"
           >
             <span className="material-symbols-outlined text-2xl">task_alt</span>
             <span>Konfirmasi & Kirim Pesanan Langsung</span>

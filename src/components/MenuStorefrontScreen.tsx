@@ -13,6 +13,7 @@ interface MenuStorefrontScreenProps {
   onGoToCabang: () => void;
   onGoToAdmin: () => void;
   isStaffLoggedIn?: boolean;
+  isLoading?: boolean;
 }
 
 export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
@@ -24,6 +25,7 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
   onGoToCabang,
   onGoToAdmin,
   isStaffLoggedIn = false,
+  isLoading = false,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState<string>('');
@@ -85,16 +87,31 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
             className="parallax-layer lg:col-span-7 flex flex-col items-start gap-5"
             style={{ transform: 'translate3d(0, calc(var(--parallax-slow, 0px) * -0.45), 0)' }}
           >
-            <span className="font-headline font-extrabold text-xs uppercase tracking-[0.18em] text-[#311309]/80">
-              Bandar Lampung Signature Box Bar • 5 Branches Open Daily
+            <span className="text-mask-wrap">
+              <span
+                className="text-mask-reveal font-headline font-extrabold text-xs uppercase tracking-[0.18em] text-[#311309]/80"
+                style={{ '--mask-delay': '0ms' } as React.CSSProperties}
+              >
+                Bandar Lampung Signature Box Bar • 5 Branches Open Daily
+              </span>
             </span>
 
-            <h1 className="font-headline font-black text-4xl sm:text-5xl lg:text-[3.5rem] text-[#311309] leading-[1.06] tracking-tight text-balance max-w-2xl">
-              Melt-in-Mouth Cheesecake Boxes, Fresh Every Morning.
+            <h1 className="text-mask-wrap font-headline font-black text-4xl sm:text-5xl lg:text-[3.5rem] text-[#311309] leading-[1.06] tracking-tight text-balance max-w-2xl">
+              <span
+                className="text-mask-reveal"
+                style={{ '--mask-delay': '70ms' } as React.CSSProperties}
+              >
+                Melt-in-Mouth Cheesecake Boxes, Fresh Every Morning.
+              </span>
             </h1>
 
-            <p className="font-body text-base sm:text-lg text-[#311309]/85 max-w-xl leading-relaxed">
-              Japanese sponge layered with whipped cream cheese and generous gourmet toppings. Flat <strong className="font-headline font-extrabold">IDR 25K</strong> across all 12 handcrafted flavors.
+            <p className="text-mask-wrap font-body text-base sm:text-lg text-[#311309]/85 max-w-xl leading-relaxed">
+              <span
+                className="text-mask-reveal"
+                style={{ '--mask-delay': '140ms' } as React.CSSProperties}
+              >
+                Japanese sponge layered with whipped cream cheese and generous gourmet toppings. Flat <strong className="font-headline font-extrabold">IDR 25K</strong> across all 12 handcrafted flavors.
+              </span>
             </p>
 
             {/* Primary & Secondary Actions */}
@@ -102,7 +119,7 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
               <button
                 type="button"
                 onClick={scrollToGrid}
-                className="inline-flex items-center gap-2 px-6 py-3.5 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded-xl font-headline font-extrabold text-sm shadow-md active:scale-95 transition-all cursor-pointer whitespace-nowrap shrink-0"
+                className="btn-press inline-flex items-center gap-2 px-6 py-3.5 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded-xl font-headline font-extrabold text-sm shadow-md cursor-pointer whitespace-nowrap shrink-0"
               >
                 <span>Browse Dessert Menu</span>
                 <span className="material-symbols-outlined text-lg">arrow_downward</span>
@@ -111,7 +128,7 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
               <button
                 type="button"
                 onClick={onOpenCheckoutDrawer}
-                className="inline-flex items-center gap-2 px-5 py-3.5 bg-white hover:bg-[#FFFDF5] text-[#311309] rounded-xl font-headline font-bold text-sm border border-[#311309]/15 shadow-xs active:scale-95 transition-all cursor-pointer whitespace-nowrap shrink-0"
+                className="btn-press inline-flex items-center gap-2 px-5 py-3.5 bg-white hover:bg-[#FFFDF5] text-[#311309] rounded-xl font-headline font-bold text-sm border border-[#311309]/15 shadow-xs cursor-pointer whitespace-nowrap shrink-0"
               >
                 <span className="material-symbols-outlined text-lg text-[#EA580C]">shopping_bag</span>
                 <span>Open Checkout Drawer</span>
@@ -172,7 +189,8 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
                   src={products[2]?.image || ''}
                   alt="Choco Cheese preview"
                   accentColor="#B87A1E"
-                  className="w-full h-full object-cover rounded-xl"
+                  className="w-full h-full rounded-xl image-parallax-layer"
+                  style={{ transform: 'scale(1.12) translate3d(0, calc(var(--parallax-med, 0px) * -0.14), 0)' }}
                 />
               </div>
 
@@ -180,7 +198,7 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
                 ref={tiltCardRef}
                 onMouseMove={handleCardPointerMove}
                 onMouseLeave={handleCardPointerLeave}
-                className="parallax-card-3d relative w-full bg-white rounded-3xl p-4 shadow-xl border border-[#311309]/10"
+                className="parallax-card-3d relative w-full bg-white rounded-3xl p-4 shadow-xl border border-[#311309]/10 group"
               >
                 <div className="aspect-[4/3] rounded-2xl overflow-hidden bg-[#FFF8E1]">
                   <DessertImage
@@ -188,7 +206,9 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
                     alt="Cheeseholic Lotus Biscoff Signature Box"
                     accentColor="#D01923"
                     loading="eager"
-                    className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+                    className="w-full h-full image-parallax-layer"
+                    imgClassName="transition-transform duration-300 group-hover:scale-105"
+                    style={{ transform: 'scale(1.1) translate3d(0, calc(var(--parallax-slow, 0px) * -0.22), 0)' }}
                   />
                 </div>
                 <div className="pt-3.5 pb-2 px-1 flex items-center justify-between gap-3">
@@ -216,11 +236,18 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
           {/* Header & Search */}
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
-              <span className="font-headline font-extrabold text-xs uppercase tracking-widest text-[#311309]/75">
-                Cheeseholic Storefront
+              <span className="text-mask-wrap">
+                <span className="text-mask-reveal font-headline font-extrabold text-xs uppercase tracking-widest text-[#311309]/75">
+                  Cheeseholic Storefront
+                </span>
               </span>
-              <h2 className="font-headline font-black text-2xl sm:text-3xl text-[#311309] tracking-tight mt-0.5">
-                All Dessert Variants — IDR 25K Each
+              <h2 className="text-mask-wrap font-headline font-black text-2xl sm:text-3xl text-[#311309] tracking-tight mt-0.5">
+                <span
+                  className="text-mask-reveal"
+                  style={{ '--mask-delay': '60ms' } as React.CSSProperties}
+                >
+                  All Dessert Variants — IDR 25K Each
+                </span>
               </h2>
             </div>
 
@@ -251,7 +278,7 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
                 key={cat.id}
                 type="button"
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`px-4 py-2 rounded-xl font-headline text-xs font-bold transition-all shrink-0 whitespace-nowrap cursor-pointer ${
+                className={`btn-press px-4 py-2 rounded-xl font-headline text-xs font-bold shrink-0 whitespace-nowrap cursor-pointer ${
                   selectedCategory === cat.id
                     ? 'bg-[#311309] text-[#FFCC00] shadow-sm'
                     : 'bg-white/90 text-[#311309] hover:bg-white border border-[#311309]/10'
@@ -263,8 +290,32 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
           </div>
 
           {/* Product Grid */}
-          {filteredProducts.length === 0 ? (
-            <div className="bg-white rounded-2xl p-10 text-center border border-[#311309]/10">
+          {isLoading ? (
+            <div
+              data-testid="catalog-skeleton-grid"
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
+              aria-busy="true"
+              aria-label="Loading dessert variants"
+            >
+              {Array.from({ length: 8 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="bg-white rounded-2xl overflow-hidden shadow-sm border border-[#311309]/10 flex flex-col"
+                >
+                  <div className="aspect-[4/3] skeleton-shimmer" />
+                  <div className="p-4 space-y-3">
+                    <div className="h-5 w-3/4 rounded-lg skeleton-shimmer" />
+                    <div className="h-3 w-full rounded-md skeleton-shimmer" />
+                    <div className="pt-3 border-t border-[#311309]/10 flex items-center justify-between">
+                      <div className="h-4 w-20 rounded-md skeleton-shimmer" />
+                      <div className="h-8 w-24 rounded-xl skeleton-shimmer" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : filteredProducts.length === 0 ? (
+            <div className="bg-white rounded-2xl p-10 text-center border border-[#311309]/10 page-transition-enter">
               <p className="font-headline font-bold text-base text-[#311309]">
                 No desserts matched &quot;{searchTerm}&quot;.
               </p>
@@ -274,27 +325,35 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
                   setSearchTerm('');
                   setSelectedCategory('all');
                 }}
-                className="mt-3 px-4 py-2 bg-[#EA580C] text-white rounded-xl font-headline font-bold text-xs cursor-pointer"
+                className="btn-press mt-3 px-4 py-2 bg-[#EA580C] text-white rounded-xl font-headline font-bold text-xs cursor-pointer"
               >
                 Reset Filter
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {filteredProducts.map((product) => {
+            <div
+              key={selectedCategory}
+              className="page-transition-enter grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
+            >
+              {filteredProducts.map((product, idx) => {
                 const currentQty = cart[product.id] || 0;
+                const parallaxRate = idx % 2 === 0 ? -0.14 : -0.22;
                 return (
                   <article
                     key={product.id}
-                    className="flex flex-col bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1.5 border border-[#311309]/10 transition-all duration-200 group"
+                    className="card-interactive flex flex-col bg-white rounded-2xl overflow-hidden shadow-sm border border-[#311309]/10 group"
                   >
-                    {/* Product Image */}
+                    {/* Product Image with Scroll Depth Parallax & Shimmer Loading */}
                     <div className="relative aspect-[4/3] bg-[#FFF8E1] overflow-hidden">
                       <DessertImage
                         src={product.image}
                         alt={product.name}
                         accentColor={product.headerColor}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        className="w-full h-full image-parallax-layer"
+                        imgClassName="group-hover:scale-105 transition-transform duration-300"
+                        style={{
+                          transform: `scale(1.09) translate3d(0, calc(var(--parallax-slow, 0px) * ${parallaxRate}), 0)`,
+                        }}
                       />
                       <span className="absolute top-3 left-3 bg-[#311309] text-[#FFCC00] font-headline font-extrabold text-xs px-2.5 py-1 rounded-lg tabular-nums shadow-xs">
                         IDR 25K
@@ -321,7 +380,7 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
                           <button
                             type="button"
                             onClick={() => updateQty(product.id, 1)}
-                            className="inline-flex items-center gap-1 px-3.5 py-2 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded-xl font-headline font-bold text-xs transition-colors shadow-xs active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
+                            className="btn-press inline-flex items-center gap-1 px-3.5 py-2 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded-xl font-headline font-bold text-xs shadow-xs cursor-pointer whitespace-nowrap shrink-0"
                           >
                             <span className="material-symbols-outlined text-sm">add</span>
                             <span>Add to Bag</span>
@@ -331,7 +390,7 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
                             <button
                               type="button"
                               onClick={() => updateQty(product.id, -1)}
-                              className="w-6 h-6 rounded-lg bg-white text-[#311309] flex items-center justify-center text-sm font-bold shadow-xs active:scale-90 cursor-pointer"
+                              className="btn-press w-6 h-6 rounded-lg bg-white text-[#311309] flex items-center justify-center text-sm font-bold shadow-xs cursor-pointer"
                               aria-label={`Decrease ${product.name}`}
                             >
                               -
@@ -342,7 +401,7 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
                             <button
                               type="button"
                               onClick={() => updateQty(product.id, 1)}
-                              className="w-6 h-6 rounded-lg bg-[#EA580C] text-white flex items-center justify-center text-sm font-bold shadow-xs active:scale-90 cursor-pointer"
+                              className="btn-press w-6 h-6 rounded-lg bg-[#EA580C] text-white flex items-center justify-center text-sm font-bold shadow-xs cursor-pointer"
                               aria-label={`Increase ${product.name}`}
                             >
                               +
@@ -378,11 +437,18 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
 
         <div className="relative z-10 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-5 space-y-4">
-            <span className="font-headline font-bold text-xs uppercase tracking-[0.16em] text-[#FFCC00] block">
-              Central Kitchen Craftsmanship
+            <span className="text-mask-wrap">
+              <span className="text-mask-reveal font-headline font-bold text-xs uppercase tracking-[0.16em] text-[#FFCC00] block">
+                Central Kitchen Craftsmanship
+              </span>
             </span>
-            <h2 className="font-headline font-black text-3xl sm:text-4xl text-white leading-tight text-balance">
-              Baked Every Morning, Dispatched Fresh to 5 Outlets.
+            <h2 className="text-mask-wrap font-headline font-black text-3xl sm:text-4xl text-white leading-tight text-balance">
+              <span
+                className="text-mask-reveal"
+                style={{ '--mask-delay': '80ms' } as React.CSSProperties}
+              >
+                Baked Every Morning, Dispatched Fresh to 5 Outlets.
+              </span>
             </h2>
             <p className="font-body text-sm text-white/80 leading-relaxed">
               Every batch of soft Japanese sponge and rich cream cheese frosting leaves our central kitchen daily via instant online courier partners, arriving chilled at Kedaton, Pahoman, UIN Sukarame, Korpri, and Navara.
@@ -412,7 +478,7 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
               {spotlightProducts.map((item, idx) => (
                 <div
                   key={item.id}
-                  className="bg-white rounded-2xl p-2.5 text-[#311309] shadow-lg transition-transform duration-300"
+                  className="card-interactive bg-white rounded-2xl p-2.5 text-[#311309] shadow-lg group"
                   style={{
                     transform: idx % 2 === 0
                       ? 'translate3d(0, calc(var(--parallax-band, 0) * -10px), 0)'
@@ -424,7 +490,9 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
                       src={item.image}
                       alt={item.name}
                       accentColor={item.headerColor}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full image-parallax-layer"
+                      imgClassName="group-hover:scale-105 transition-transform duration-300"
+                      style={{ transform: 'scale(1.1) translate3d(0, calc(var(--parallax-band, 0) * -12px), 0)' }}
                     />
                   </div>
                   <p className="font-headline font-bold text-xs mt-2 truncate">
@@ -477,7 +545,7 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
                 <button
                   type="button"
                   onClick={onOpenCheckoutDrawer}
-                  className="px-4 py-2 bg-[#EA580C] hover:bg-[#C2410C] text-white font-headline font-bold text-xs rounded-xl transition-colors cursor-pointer"
+                  className="btn-press px-4 py-2 bg-[#EA580C] hover:bg-[#C2410C] text-white font-headline font-bold text-xs rounded-xl cursor-pointer"
                 >
                   Open Checkout Drawer
                 </button>
