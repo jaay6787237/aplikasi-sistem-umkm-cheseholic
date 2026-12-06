@@ -74,11 +74,76 @@ export function saveLocalCache(data: SyncDataPayload): void {
   }
 }
 
-const defaultHeaders = {
+const defaultHeaders: Record<string, string> = {
   'Content-Type': 'application/json',
   'x-api-key': CLIENT_API_KEY,
   'x-requested-with': 'cheeseholic-client',
 };
+
+// Kept strictly in JS memory (never written to localStorage/sessionStorage)
+let staffBearerToken: string | null = null;
+
+export function setStaffAuthToken(token: string | null): void {
+  staffBearerToken = token;
+}
+
+function getStaffHeaders(): Record<string, string> {
+  return staffBearerToken
+    ? { ...defaultHeaders, Authorization: `Bearer ${staffBearerToken}` }
+    : defaultHeaders;
+}
+
+export interface StaffLoginResponse {
+  success: boolean;
+  user?: {
+    username: string;
+    name: string;
+    role: 'outlet' | 'kitchen' | 'admin';
+    outletId?: string;
+    badgeColor: string;
+    loggedInAt: string;
+  };
+  error?: string;
+}
+
+export async function loginStaffAccount(
+  username: string,
+  password: string
+): Promise<StaffLoginResponse> {
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: defaultHeaders,
+      body: JSON.stringify({ username: username.trim(), password }),
+    });
+    const json = await res.json();
+    if (res.ok && json.success && json.token && json.user) {
+      setStaffAuthToken(json.token);
+      return { success: true, user: json.user };
+    }
+    return {
+      success: false,
+      error: json.error || 'Username atau password tidak valid.',
+    };
+  } catch {
+    return {
+      success: false,
+      error: 'Tidak dapat menghubungi server autentikasi. Coba lagi sesaat.',
+    };
+  }
+}
+
+export async function logoutStaffAccount(): Promise<void> {
+  setStaffAuthToken(null);
+  try {
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      headers: defaultHeaders,
+    });
+  } catch {
+    // ignore network cleanup errors
+  }
+}
 
 // 1. Fetch Sync
 export async function fetchRemoteSync(): Promise<SyncDataPayload | null> {
@@ -131,7 +196,7 @@ export async function updateRemoteOrderStatus(orderId: string, status: OrderStat
   try {
     const res = await fetch(`/api/orders/${orderId}/status`, {
       method: 'PATCH',
-      headers: defaultHeaders,
+      headers: getStaffHeaders(),
       body: JSON.stringify({ status }),
     });
     const json = await res.json();
@@ -147,7 +212,7 @@ export async function updateRemoteStock(outletId: string, productId: string, sto
   try {
     const res = await fetch('/api/inventory', {
       method: 'PUT',
-      headers: defaultHeaders,
+      headers: getStaffHeaders(),
       body: JSON.stringify({ outletId, productId, stock }),
     });
     const json = await res.json();
@@ -163,7 +228,7 @@ export async function createRemoteDispatch(log: StockDispatchLog): Promise<boole
   try {
     const res = await fetch('/api/dispatch', {
       method: 'POST',
-      headers: defaultHeaders,
+      headers: getStaffHeaders(),
       body: JSON.stringify(log),
     });
     const json = await res.json();
@@ -174,7 +239,7 @@ export async function createRemoteDispatch(log: StockDispatchLog): Promise<boole
   }
 }
 
-// 6. Update Courier Status
+// 6. Update Delivery Status / Outlet Receipt
 export async function updateRemoteCourierStatus(
   logId: string,
   status: DispatchStatus
@@ -186,7 +251,7 @@ export async function updateRemoteCourierStatus(
   try {
     const res = await fetch(`/api/dispatch/${logId}/status`, {
       method: 'PATCH',
-      headers: defaultHeaders,
+      headers: getStaffHeaders(),
       body: JSON.stringify({ status }),
     });
     const json = await res.json();
@@ -198,7 +263,7 @@ export async function updateRemoteCourierStatus(
       };
     }
   } catch (err) {
-    console.warn('[Courier] Remote status update error:', err);
+    console.warn('[Dispatch] Remote status update error:', err);
   }
   return { success: false };
 }

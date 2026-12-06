@@ -32,6 +32,7 @@ import {
   updateRemoteCourierStatus,
   loadLocalCache,
   saveLocalCache,
+  logoutStaffAccount,
   SyncStatus,
 } from './services/apiSync';
 import {
@@ -542,6 +543,7 @@ export default function App() {
             }}
             onLogout={() => {
               sounds.playPop();
+              void logoutStaffAccount();
               setCurrentSession(null);
               setActiveTab('menu');
               addToast('Logout', 'Anda telah keluar dari akun staf.', 'info');
@@ -588,6 +590,7 @@ export default function App() {
         }}
         onLogout={() => {
           sounds.playPop();
+          void logoutStaffAccount();
           setCurrentSession(null);
           setActiveTab('menu');
           setIsLoginModalOpen(false);

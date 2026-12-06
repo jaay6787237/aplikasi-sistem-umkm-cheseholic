@@ -27,6 +27,13 @@ import {
 } from '../db/cheeseholicRepo.ts';
 import { getOrCreateUser, getUsers } from '../db/users.ts';
 import { requireAuth, AuthRequest } from '../middleware/auth.ts';
+import {
+  authenticateStaffCredentials,
+  canStaffAccessBranch,
+  issueStaffToken,
+  requireStaffAuth,
+  StaffAuthenticatedRequest,
+} from './staffAuth.ts';
 
 export const apiRouter = express.Router();
 
@@ -61,6 +68,55 @@ export function verifyApiKey(req: Request, res: Response, next: NextFunction): v
     message: 'Gunakan API Key Cheeseholic yang valid untuk mengakses database.',
   });
 }
+
+// 0. Enterprise Staff Authentication (Per-Outlet & Central Kitchen)
+apiRouter.post('/auth/login', verifyApiKey, (req: Request, res: Response) => {
+  const username = typeof req.body?.username === 'string' ? req.body.username : '';
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+
+  if (!username.trim() || !password) {
+    return res.status(400).json({
+      success: false,
+      error: 'Username dan password wajib diisi.',
+    });
+  }
+
+  const account = authenticateStaffCredentials(username, password);
+  if (!account) {
+    return res.status(401).json({
+      success: false,
+      error: 'Username atau password tidak valid. Periksa kembali kredensial cabang/dapur Anda.',
+    });
+  }
+
+  const token = issueStaffToken(account);
+  const now = new Date();
+  const loggedInAt = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')} WIB`;
+
+  return res.json({
+    success: true,
+    token,
+    user: {
+      username: account.username,
+      name: account.name,
+      role: account.role,
+      outletId: account.outletId,
+      badgeColor: account.badgeColor,
+      loggedInAt,
+    },
+  });
+});
+
+apiRouter.get('/auth/me', requireStaffAuth, (req: StaffAuthenticatedRequest, res: Response) => {
+  return res.json({
+    success: true,
+    user: req.staff,
+  });
+});
+
+apiRouter.post('/auth/logout', (_req: Request, res: Response) => {
+  return res.json({ success: true });
+});
 
 // 1. Health & Server Status
 apiRouter.get('/health', async (_req: Request, res: Response) => {
@@ -165,7 +221,7 @@ apiRouter.post('/orders', verifyApiKey, async (req: Request, res: Response) => {
 });
 
 // 4. Update Order Status (Baru -> Diproses -> Siap -> Selesai)
-apiRouter.patch('/orders/:id/status', verifyApiKey, async (req: Request, res: Response) => {
+apiRouter.patch('/orders/:id/status', verifyApiKey, requireStaffAuth, async (req: StaffAuthenticatedRequest, res: Response) => {
   const id = String(req.params.id);
   const { status } = req.body;
 
@@ -175,6 +231,14 @@ apiRouter.patch('/orders/:id/status', verifyApiKey, async (req: Request, res: Re
 
   try {
     if (isPostgresConfigured()) {
+      if (req.staff?.role === 'outlet') {
+        const state = await getFullStateFromPg();
+        const target = state.orders.find((o) => o.id === id);
+        if (target && !canStaffAccessBranch(req.staff, target.outletId)) {
+          return res.status(403).json({ success: false, error: 'Akses ditolak untuk cabang lain.' });
+        }
+      }
+
       const updatedOrder = await updateOrderStatusInPg(id, status);
       if (!updatedOrder) {
         return res.status(404).json({ success: false, error: `Pesanan dengan ID ${id} tidak ditemukan` });
@@ -184,6 +248,13 @@ apiRouter.patch('/orders/:id/status', verifyApiKey, async (req: Request, res: Re
         message: `Status pesanan ${id} berhasil diubah menjadi ${status}`,
         order: updatedOrder,
       });
+    }
+
+    if (req.staff?.role === 'outlet') {
+      const target = getDatabase().orders.find((o) => o.id === id);
+      if (target && !canStaffAccessBranch(req.staff, target.outletId)) {
+        return res.status(403).json({ success: false, error: 'Akses ditolak untuk cabang lain.' });
+      }
     }
 
     const updatedOrder = updateOrderStatus(id, status);
@@ -202,10 +273,14 @@ apiRouter.patch('/orders/:id/status', verifyApiKey, async (req: Request, res: Re
 });
 
 // 5. Update Inventory Stock (Admin / Outlet adjustment)
-apiRouter.put('/inventory', verifyApiKey, async (req: Request, res: Response) => {
+apiRouter.put('/inventory', verifyApiKey, requireStaffAuth, async (req: StaffAuthenticatedRequest, res: Response) => {
   const { outletId, productId, stock } = req.body;
   if (!outletId || !productId || typeof stock !== 'number') {
     return res.status(400).json({ success: false, error: 'Parameter outletId, productId, dan stock wajib diisi' });
+  }
+
+  if (req.staff && !canStaffAccessBranch(req.staff, String(outletId))) {
+    return res.status(403).json({ success: false, error: 'Akses ditolak untuk mengubah stok cabang lain.' });
   }
 
   try {
@@ -239,7 +314,11 @@ apiRouter.put('/inventory', verifyApiKey, async (req: Request, res: Response) =>
 });
 
 // 6. Kitchen Dispatch Log Creation (Driver Online)
-apiRouter.post('/dispatch', verifyApiKey, async (req: Request, res: Response) => {
+apiRouter.post('/dispatch', verifyApiKey, requireStaffAuth, async (req: StaffAuthenticatedRequest, res: Response) => {
+  if (req.staff?.role === 'outlet') {
+    return res.status(403).json({ success: false, error: 'Hanya Dapur Pusat atau Admin Pusat yang dapat mengirim batch stok.' });
+  }
+
   const dispatchData = req.body;
   if (!dispatchData || !dispatchData.targetOutletId || !dispatchData.quantity) {
     return res.status(400).json({ success: false, error: 'Data pengiriman stok dapur tidak lengkap' });
@@ -271,7 +350,7 @@ apiRouter.post('/dispatch', verifyApiKey, async (req: Request, res: Response) =>
 });
 
 // 7. Update Delivery Status / Outlet Receipt Confirmation
-apiRouter.patch('/dispatch/:id/status', verifyApiKey, async (req: Request, res: Response) => {
+apiRouter.patch('/dispatch/:id/status', verifyApiKey, requireStaffAuth, async (req: StaffAuthenticatedRequest, res: Response) => {
   const id = String(req.params.id);
   const { status } = req.body;
 
@@ -281,6 +360,14 @@ apiRouter.patch('/dispatch/:id/status', verifyApiKey, async (req: Request, res: 
 
   try {
     if (isPostgresConfigured()) {
+      if (req.staff?.role === 'outlet') {
+        const state = await getFullStateFromPg();
+        const target = state.dispatchLogs.find((d) => d.id === id);
+        if (target && !canStaffAccessBranch(req.staff, target.targetOutletId)) {
+          return res.status(403).json({ success: false, error: 'Akses ditolak untuk pengiriman cabang lain.' });
+        }
+      }
+
       const updatedLog = await updateDispatchStatusInPg(id, status);
       if (!updatedLog) {
         return res.status(404).json({ success: false, error: `Log pengiriman dengan ID ${id} tidak ditemukan` });
@@ -292,6 +379,13 @@ apiRouter.patch('/dispatch/:id/status', verifyApiKey, async (req: Request, res: 
         log: updatedLog,
         inventory,
       });
+    }
+
+    if (req.staff?.role === 'outlet') {
+      const target = getDatabase().dispatchLogs.find((d) => d.id === id);
+      if (target && !canStaffAccessBranch(req.staff, target.targetOutletId)) {
+        return res.status(403).json({ success: false, error: 'Akses ditolak untuk pengiriman cabang lain.' });
+      }
     }
 
     const updatedLog = updateDispatchStatus(id, status);
@@ -312,7 +406,11 @@ apiRouter.patch('/dispatch/:id/status', verifyApiKey, async (req: Request, res: 
 });
 
 // 8. Reset Seed Data
-apiRouter.post('/reset-seed', verifyApiKey, async (_req: Request, res: Response) => {
+apiRouter.post('/reset-seed', verifyApiKey, requireStaffAuth, async (req: StaffAuthenticatedRequest, res: Response) => {
+  if (req.staff?.role !== 'admin') {
+    return res.status(403).json({ success: false, error: 'Hanya Admin Pusat yang dapat mereset database.' });
+  }
+
   try {
     if (isPostgresConfigured()) {
       const data = await resetSeedInPg();
