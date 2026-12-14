@@ -2,7 +2,7 @@
  * Order Manager & Audio Notification Utilities for Cheeseholic
  */
 
-import { Product } from './orderCalculator';
+
 
 export type DeliveryMode = 'delivery' | 'takeaway';
 export type PaymentMethod = 'QRIS' | 'Transfer BCA' | 'Transfer Mandiri' | 'Tunai di Outlet';

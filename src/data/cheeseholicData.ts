@@ -1,4 +1,4 @@
-import { Product, Outlet } from '../utils/orderCalculator';
+import type { Product, Outlet } from '../utils/orderCalculator.ts';
 
 export const CHEESEHOLIC_PRODUCTS: Product[] = [
   {

@@ -3,7 +3,7 @@
  * Validates API Key & Firebase Auth for data integrity across Cloud SQL / Neon PostgreSQL.
  */
 
-import express, { Request, Response, NextFunction } from 'express';
+import express, { type Request, type Response, type NextFunction } from 'express';
 import {
   initDatabase,
   getDatabase,
@@ -26,13 +26,13 @@ import {
   resetSeedInPg,
 } from '../db/cheeseholicRepo.ts';
 import { getOrCreateUser, getUsers } from '../db/users.ts';
-import { requireAuth, AuthRequest } from '../middleware/auth.ts';
+import { requireAuth, type AuthRequest } from '../middleware/auth.ts';
 import {
   authenticateStaffCredentials,
   canStaffAccessBranch,
   issueStaffToken,
   requireStaffAuth,
-  StaffAuthenticatedRequest,
+  type StaffAuthenticatedRequest,
 } from './staffAuth.ts';
 
 export const apiRouter = express.Router();
@@ -70,7 +70,7 @@ export function verifyApiKey(req: Request, res: Response, next: NextFunction): v
 }
 
 // 0. Enterprise Staff Authentication (Per-Outlet & Central Kitchen)
-apiRouter.post('/auth/login', verifyApiKey, (req: Request, res: Response) => {
+apiRouter.post('/auth/login', (req: Request, res: Response) => {
   const username = typeof req.body?.username === 'string' ? req.body.username : '';
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
 
@@ -445,4 +445,20 @@ apiRouter.get('/users', requireAuth, async (req: AuthRequest, res: Response) => 
     console.error('Failed to fetch users:', error);
     return res.status(500).json({ error: 'Failed to fetch users' });
   }
+});
+
+// Ensure unhandled /api/* routes and middleware errors always return JSON (never HTML)
+apiRouter.use((_req: Request, res: Response) => {
+  return res.status(404).json({
+    success: false,
+    error: 'Endpoint API tidak ditemukan.',
+  });
+});
+
+apiRouter.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  console.error('[Cheeseholic API] Unhandled error:', err);
+  return res.status(500).json({
+    success: false,
+    error: 'Terjadi gangguan pada server API. Silakan coba lagi sesaat.',
+  });
 });

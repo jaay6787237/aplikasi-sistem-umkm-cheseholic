@@ -3,8 +3,8 @@ import { db } from './index.ts';
 import { dispatchLogs, inventoryItems, orders, outlets } from './schema.ts';
 import { CHEESEHOLIC_OUTLETS, CHEESEHOLIC_PRODUCTS } from '../data/cheeseholicData.ts';
 import { INITIAL_DISPATCH_LOGS, INITIAL_OUTLET_STOCKS } from '../data/initialInventory.ts';
-import { DirectOrder, INITIAL_DIRECT_ORDERS, OrderStatus } from '../utils/orderManager.ts';
-import { DispatchStatus, StockDispatchLog, VariantStock } from '../utils/inventoryManager.ts';
+import { type DirectOrder, INITIAL_DIRECT_ORDERS, type OrderStatus } from '../utils/orderManager.ts';
+import { type DispatchStatus, type StockDispatchLog, type VariantStock } from '../utils/inventoryManager.ts';
 import { BRANCH_OPTIONS, normalizeBranchId } from '../utils/branchFilter.ts';
 
 let seedPromise: Promise<void> | null = null;

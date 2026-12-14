@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { Request, Response, NextFunction } from 'express';
+import { type Request, type Response, type NextFunction } from 'express';
 import { matchesBranch, normalizeBranchId } from '../utils/branchFilter.ts';
 
 export type StaffRole = 'outlet' | 'kitchen' | 'admin';

@@ -1,4 +1,4 @@
-import { VariantStock, StockDispatchLog } from '../utils/inventoryManager';
+import type { VariantStock, StockDispatchLog } from '../utils/inventoryManager.ts';
 
 // Default initial stock for each outlet across 12 flavors
 export const INITIAL_OUTLET_STOCKS: Record<string, Record<string, VariantStock>> = {

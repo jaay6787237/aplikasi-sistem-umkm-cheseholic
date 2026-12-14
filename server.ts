@@ -21,8 +21,11 @@ async function startServer() {
   const PORT = parseInt(process.env.PORT || '3000', 10);
   const isProd = process.env.NODE_ENV === 'production';
 
-  // Parse JSON payloads
+  app.set('trust proxy', 1);
+
+  // Parse JSON and form payloads
   app.use(express.json());
+  app.use(express.urlencoded({ extended: false }));
 
   // Mount API Router
   app.use('/api', apiRouter);

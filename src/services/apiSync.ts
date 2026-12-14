@@ -8,6 +8,9 @@ import { VariantStock, StockDispatchLog, DispatchStatus } from '../utils/invento
 import { DirectOrder, OrderStatus } from '../utils/orderManager';
 import { INITIAL_OUTLET_STOCKS, INITIAL_DISPATCH_LOGS } from '../data/initialInventory';
 import { INITIAL_DIRECT_ORDERS } from '../utils/orderManager';
+import { performStaffLoginRequest, type StaffLoginResponse } from '../utils/staffAuthClient';
+
+export type { StaffLoginResponse };
 
 export const CLIENT_API_KEY =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_KEY) ||
@@ -93,44 +96,26 @@ function getStaffHeaders(): Record<string, string> {
     : defaultHeaders;
 }
 
-export interface StaffLoginResponse {
-  success: boolean;
-  user?: {
-    username: string;
-    name: string;
-    role: 'outlet' | 'kitchen' | 'admin';
-    outletId?: string;
-    badgeColor: string;
-    loggedInAt: string;
-  };
-  error?: string;
-}
-
 export async function loginStaffAccount(
   username: string,
   password: string
 ): Promise<StaffLoginResponse> {
-  try {
-    const res = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: defaultHeaders,
-      body: JSON.stringify({ username: username.trim(), password }),
-    });
-    const json = await res.json();
-    if (res.ok && json.success && json.token && json.user) {
-      setStaffAuthToken(json.token);
-      return { success: true, user: json.user };
-    }
-    return {
-      success: false,
-      error: json.error || 'Username atau password tidak valid.',
-    };
-  } catch {
-    return {
-      success: false,
-      error: 'Tidak dapat menghubungi server autentikasi. Coba lagi sesaat.',
-    };
+  const result = await performStaffLoginRequest({
+    fetchImpl: fetch,
+    headers: defaultHeaders,
+    username,
+    password,
+  });
+
+  if (result.success && result.token && result.user) {
+    setStaffAuthToken(result.token);
+    return { success: true, user: result.user };
   }
+
+  return {
+    success: false,
+    error: result.error || 'Username atau password tidak valid.',
+  };
 }
 
 export async function logoutStaffAccount(): Promise<void> {

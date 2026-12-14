@@ -9,9 +9,9 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { INITIAL_OUTLET_STOCKS, INITIAL_DISPATCH_LOGS } from '../data/initialInventory';
-import { INITIAL_DIRECT_ORDERS, DirectOrder, OrderStatus } from '../utils/orderManager';
-import { VariantStock, StockDispatchLog, DispatchStatus, dispatchStockTransfer } from '../utils/inventoryManager';
+import { INITIAL_OUTLET_STOCKS, INITIAL_DISPATCH_LOGS } from '../data/initialInventory.ts';
+import { INITIAL_DIRECT_ORDERS, type DirectOrder, type OrderStatus } from '../utils/orderManager.ts';
+import { type VariantStock, type StockDispatchLog, type DispatchStatus, dispatchStockTransfer } from '../utils/inventoryManager.ts';
 
 export interface DatabaseSchema {
   orders: DirectOrder[];

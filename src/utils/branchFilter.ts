@@ -1,6 +1,6 @@
-import { Product, Outlet } from './orderCalculator';
-import { VariantStock, StockDispatchLog, getStockStatusLevel } from './inventoryManager';
-import { DirectOrder } from './orderManager';
+import type { Product, Outlet } from './orderCalculator.ts';
+import { type VariantStock, type StockDispatchLog, getStockStatusLevel } from './inventoryManager.ts';
+import type { DirectOrder } from './orderManager.ts';
 
 export interface BranchOption {
   id: string;
