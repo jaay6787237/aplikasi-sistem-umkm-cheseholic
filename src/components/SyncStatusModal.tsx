@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { sounds } from '../utils/soundEffects';
 
 interface SyncStatusModalProps {
   isOpen: boolean;
@@ -26,11 +25,9 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
 
   const handleSyncClick = async () => {
     setIsSyncing(true);
-    sounds.playPop();
     await onManualSync();
     setTimeout(() => {
       setIsSyncing(false);
-      sounds.playSuccess();
     }, 500);
   };
 
@@ -58,7 +55,6 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
           <button
             type="button"
             onClick={() => {
-              sounds.playPop();
               onClose();
             }}
             aria-label="Tutup panel sinkronisasi"
@@ -113,7 +109,6 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
         <button
           type="button"
           onClick={() => {
-            sounds.playPop();
             onClose();
           }}
           className="w-full py-3 bg-[#311309] hover:bg-[#4a1d0f] text-[#FFCC00] rounded-2xl font-headline font-extrabold text-sm shadow-md transition-all active:scale-95 cursor-pointer"

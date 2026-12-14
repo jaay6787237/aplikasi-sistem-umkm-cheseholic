@@ -514,16 +514,28 @@
   ],
   "stockLogs": [
     {
-      "id": "SL-1797216591399",
+      "id": "SL-1797257946485",
       "outletId": "kedaton",
       "productId": "lotus-biscoff",
-      "changeAmount": 24,
+      "changeAmount": 25,
       "reason": "ADJUSTMENT",
       "note": "Stok diperbarui menjadi 25 box",
       "createdByName": null,
-      "createdAt": "2026-12-14T02:49:51.399Z"
+      "createdAt": "2026-12-14T14:19:06.485Z"
+    },
+    {
+      "id": "SL-1797257946484-lotus-biscoff",
+      "outletId": "kedaton",
+      "productId": "lotus-biscoff",
+      "productName": "Lotus Biscoff",
+      "orderId": "CH-TEST-SYNC",
+      "changeAmount": -1,
+      "reason": "ORDER_VERIFIED",
+      "note": "Produksi KDS selesai (CH-TEST-SYNC)",
+      "createdByName": null,
+      "createdAt": "2026-12-14T14:19:06.484Z"
     }
   ],
-  "lastUpdated": "2026-12-14T02:49:51.399Z",
+  "lastUpdated": "2026-12-14T14:19:06.485Z",
   "version": 4
 }

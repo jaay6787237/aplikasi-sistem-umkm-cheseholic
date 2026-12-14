@@ -21,6 +21,8 @@ import {
   INITIAL_DIRECT_ORDERS,
   generateBranchOrderCode,
   getBranchCode,
+  isOrderCancelled,
+  isOrderCompleted,
 } from '../utils/orderManager.ts';
 import {
   type DispatchStatus,
@@ -1158,23 +1160,127 @@ export async function completeOrderVerificationInPg(params: {
 
 export async function updateOrderStatusInPg(
   orderId: string,
-  status: OrderStatus
+  status: OrderStatus,
+  options?: {
+    staffDbUserId?: number | null;
+    staffName?: string;
+  }
 ): Promise<DirectOrder | null> {
+  await ensureInitialSeedInPg();
+  const client = await pool.connect();
+
   try {
-    await ensureInitialSeedInPg();
-    const updated = await db
-      .update(orders)
-      .set({ status, updatedAt: new Date() })
-      .where(eq(orders.id, orderId))
-      .returning();
+    await client.query('BEGIN');
 
-    const row = updated[0];
-    if (!row) return null;
+    const orderRes = await client.query(
+      `SELECT * FROM orders WHERE id = $1 OR UPPER(COALESCE(order_code, id)) = UPPER($1) FOR UPDATE`,
+      [orderId]
+    );
+    const row = orderRes.rows[0];
+    if (!row) {
+      await client.query('ROLLBACK');
+      return null;
+    }
 
-    return mapPgOrderRow(row);
+    const wasFinished = isOrderCompleted(String(row.status)) || isOrderCancelled(String(row.status));
+    const willComplete = isOrderCompleted(status);
+    const normalizedOutletId = normalizeBranchId(String(row.outlet_id));
+
+    if (!wasFinished && willComplete) {
+      const itemsRes = await client.query(
+        `SELECT product_id, product_name, quantity FROM order_items WHERE order_id = $1`,
+        [row.id]
+      );
+      const rawJsonItems = Array.isArray(row.items) ? row.items : [];
+      const itemsToDeduct =
+        itemsRes.rows.length > 0
+          ? itemsRes.rows.map((ir) => ({
+              productId: String(ir.product_id),
+              productName: String(ir.product_name || ir.product_id),
+              quantity: Math.max(0, Number(ir.quantity) || 0),
+            }))
+          : rawJsonItems.map((it: { productId: string; productName?: string; qty: number }) => ({
+              productId: String(it.productId),
+              productName: String(it.productName || it.productId),
+              quantity: Math.max(0, Number(it.qty) || 0),
+            }));
+
+      for (const item of itemsToDeduct) {
+        if (item.quantity <= 0) continue;
+        const invRes = await client.query(
+          `SELECT id, stock_qty FROM outlet_inventory
+           WHERE outlet_id = $1 AND product_id = $2
+           FOR UPDATE`,
+          [normalizedOutletId, item.productId]
+        );
+        if (!invRes.rows[0]) continue;
+
+        const currentQty = Number(invRes.rows[0].stock_qty ?? 0);
+        const deducted = Math.min(currentQty, item.quantity);
+        const nextQty = Math.max(0, currentQty - deducted);
+
+        await client.query(
+          `UPDATE outlet_inventory SET stock_qty = $1, updated_at = NOW() WHERE id = $2`,
+          [nextQty, invRes.rows[0].id]
+        );
+        await client.query(
+          `UPDATE inventory_items SET stock = $1, updated_at = NOW()
+           WHERE outlet_id = $2 AND product_id = $3`,
+          [nextQty, normalizedOutletId, item.productId]
+        );
+
+        if (deducted > 0) {
+          await client.query(
+            `INSERT INTO stock_logs (outlet_id, product_id, order_id, change_amount, reason, note, created_by, created_at)
+             VALUES ($1, $2, $3, $4, 'ORDER_VERIFIED', $5, $6, NOW())`,
+            [
+              normalizedOutletId,
+              item.productId,
+              row.id,
+              -deducted,
+              `Produksi KDS selesai (${row.order_code || row.id})`,
+              options?.staffDbUserId ?? null,
+            ]
+          );
+        }
+      }
+
+      const updatedRes = await client.query(
+        `UPDATE orders
+         SET status = $2,
+             read_by_outlet = TRUE,
+             payment_status = CASE
+               WHEN payment_method IN ('Tunai', 'Tunai di Outlet') THEN 'Lunas'
+               ELSE payment_status
+             END,
+             verified_by = COALESCE(verified_by, $3),
+             verified_at = COALESCE(verified_at, NOW()),
+             updated_at = NOW()
+         WHERE id = $1
+         RETURNING *`,
+        [row.id, status, options?.staffDbUserId ?? null]
+      );
+      await client.query('COMMIT');
+      return mapPgOrderRow(updatedRes.rows[0], options?.staffName ?? null);
+    }
+
+    const updatedRes = await client.query(
+      `UPDATE orders
+       SET status = $2,
+           read_by_outlet = CASE WHEN $2 IN ('Diproses', 'Siap', 'Selesai', 'COMPLETED') THEN TRUE ELSE read_by_outlet END,
+           updated_at = NOW()
+       WHERE id = $1
+       RETURNING *`,
+      [row.id, status]
+    );
+    await client.query('COMMIT');
+    return mapPgOrderRow(updatedRes.rows[0], options?.staffName ?? null);
   } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
     console.error('Database order status update failed:', error);
     throw new Error('Failed to update order status. Please try again later.', { cause: error });
+  } finally {
+    client.release();
   }
 }
 

@@ -11,6 +11,8 @@ import {
   type OrderStatus,
   type StockLogEntry,
   generateBranchOrderCode,
+  isOrderCompleted,
+  isOrderCancelled,
 } from '../utils/orderManager.ts';
 import {
   type VariantStock,
@@ -182,9 +184,55 @@ export function verifyOrderInMemory(params: {
   return result;
 }
 
-export function updateOrderStatus(orderId: string, status: OrderStatus): DirectOrder | null {
-  const order = inMemoryDb.orders.find((o) => o.id === orderId);
+export function updateOrderStatus(
+  orderId: string,
+  status: OrderStatus,
+  staffName?: string
+): DirectOrder | null {
+  const order = inMemoryDb.orders.find(
+    (o) => o.id === orderId || (o.orderCode && o.orderCode === orderId)
+  );
   if (!order) return null;
+
+  const wasFinished = isOrderCompleted(order.status) || isOrderCancelled(order.status);
+  const willComplete = isOrderCompleted(status);
+
+  if (!wasFinished && willComplete) {
+    const normOutletId = normalizeBranchId(order.outletId);
+    const outletStocks = inMemoryDb.inventory[normOutletId];
+    if (outletStocks) {
+      order.items.forEach((item) => {
+        const slot = outletStocks[item.productId];
+        if (!slot) return;
+        const deducted = Math.min(slot.stock, Math.max(0, item.qty));
+        if (deducted > 0) {
+          slot.stock = Math.max(0, slot.stock - deducted);
+          inMemoryDb.stockLogs.unshift({
+            id: `SL-${Date.now()}-${item.productId}`,
+            outletId: normOutletId,
+            productId: item.productId,
+            productName: item.productName,
+            orderId: order.id,
+            changeAmount: -deducted,
+            reason: 'ORDER_VERIFIED',
+            note: `Produksi KDS selesai (${order.orderCode || order.id})`,
+            createdByName: staffName || null,
+            createdAt: new Date().toISOString(),
+          });
+        }
+      });
+      inMemoryDb.stockLogs = inMemoryDb.stockLogs.slice(0, 200);
+    }
+    order.readByOutlet = true;
+    order.verifiedByName = order.verifiedByName || staffName || null;
+    order.verifiedAt = order.verifiedAt || new Date().toISOString();
+    if (order.paymentMethod === 'Tunai' || order.paymentMethod === 'Tunai di Outlet') {
+      order.paymentStatus = 'Lunas';
+    }
+  } else if (status === 'Diproses' || status === 'Siap') {
+    order.readByOutlet = true;
+  }
+
   order.status = status;
   saveDatabase();
   return order;

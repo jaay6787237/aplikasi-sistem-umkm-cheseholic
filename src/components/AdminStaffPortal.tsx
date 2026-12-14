@@ -18,7 +18,11 @@ interface AdminStaffPortalProps {
   onLogout: () => void;
   openLoginModal: () => void;
   orders: DirectOrder[];
-  onUpdateOrderStatus: (orderId: string, newStatus: OrderStatus) => void;
+  onUpdateOrderStatus: (
+    orderId: string,
+    newStatus: OrderStatus,
+    customToast?: { title: string; message: string }
+  ) => void;
   onOrderVerified?: (payload: {
     order: DirectOrder;
     inventory?: Record<string, Record<string, VariantStock>>;
@@ -144,7 +148,9 @@ export function AdminStaffPortal({
               </span>
               <nav className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1.5">
                 {availableBranches.map((branch) => {
-                  const isActive = activeBranchId === branch.id && activeView === 'branch-overview';
+                  const isActive =
+                    activeBranchId === branch.id &&
+                    (isKitchenStaff ? activeView === 'kitchen' : activeView === 'branch-overview');
                   return (
                     <button
                       key={branch.id}
@@ -152,7 +158,9 @@ export function AdminStaffPortal({
                       data-testid={`sidebar-branch-${branch.id}`}
                       onClick={() => {
                         setActiveBranchId(branch.id);
-                        setActiveView('branch-overview');
+                        if (!isKitchenStaff) {
+                          setActiveView('branch-overview');
+                        }
                       }}
                       className={`w-full px-3 py-2.5 rounded-xl font-headline font-bold text-xs flex items-center justify-between transition-colors cursor-pointer text-left ${
                         isActive
@@ -348,7 +356,7 @@ export function AdminStaffPortal({
               inventoryState={inventoryState}
               dispatchLogs={dispatchLogs}
               onAddDispatchLog={onAddDispatchLog}
-              onGoToDashboard={() => setActiveView('branch-overview')}
+              onGoToDashboard={isKitchenStaff ? undefined : () => setActiveView('branch-overview')}
               readOnlyMonitoring={isAdminPusat}
             />
           )}

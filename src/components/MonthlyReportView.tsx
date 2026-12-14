@@ -1,6 +1,11 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { Product, Outlet, formatRupiah } from '../utils/orderCalculator';
 import { DirectOrder, isOrderCancelled } from '../utils/orderManager';
+import { matchesBranch } from '../utils/branchFilter';
+import {
+  formatMonthLabel,
+  getAvailableReportMonths,
+} from '../utils/centralMonitoring';
 
 interface MonthlyReportViewProps {
   products: Product[];
@@ -8,21 +13,45 @@ interface MonthlyReportViewProps {
   orders: DirectOrder[];
 }
 
+function getCurrentYearMonth(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  return `${y}-${m}`;
+}
+
 export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
   outlets,
   orders,
 }) => {
-  const currentMonthName = 'November 2026';
+  const defaultYearMonth = getCurrentYearMonth();
+  const availableMonths = useMemo(() => {
+    const months = getAvailableReportMonths(orders, [], defaultYearMonth);
+    return ['all', ...months];
+  }, [orders, defaultYearMonth]);
 
-  const validOrders = orders.filter((o) => !isOrderCancelled(o.status));
+  const [selectedPeriod, setSelectedPeriod] = useState<string>('all');
+  const currentPeriodLabel = formatMonthLabel(selectedPeriod);
+
+  const periodOrders = useMemo(() => {
+    if (selectedPeriod === 'all') return orders;
+    return orders.filter((o) => {
+      const iso = (o.createdAtIso || o.createdAt || '').trim();
+      const match = /^(\d{4}-\d{2})/.exec(iso);
+      const orderMonth = match ? match[1] : defaultYearMonth;
+      return orderMonth === selectedPeriod;
+    });
+  }, [orders, selectedPeriod, defaultYearMonth]);
+
+  const validOrders = periodOrders.filter((o) => !isOrderCancelled(o.status));
   const totalRevenue = validOrders.reduce((sum, o) => sum + o.totalPrice, 0);
   const totalBoxesSold = validOrders.reduce((sum, o) => sum + o.totalQty, 0);
   const totalOrdersCount = validOrders.length;
   const avgOrderValue = totalOrdersCount > 0 ? Math.round(totalRevenue / totalOrdersCount) : 0;
 
-  // Branch breakdown
+  // Branch breakdown (normalized branch matching)
   const branchStats = outlets.map((outlet) => {
-    const branchOrders = validOrders.filter((o) => o.outletId === outlet.id);
+    const branchOrders = validOrders.filter((o) => matchesBranch(o.outletId, outlet.id));
     const revenue = branchOrders.reduce((sum, o) => sum + o.totalPrice, 0);
     const boxes = branchOrders.reduce((sum, o) => sum + o.totalQty, 0);
     return {
@@ -50,28 +79,43 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Top Banner with Print Button */}
-      <div className="no-print bg-white rounded-3xl p-6 border border-[#311309]/10 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Top Banner with Period Filter & Print Button */}
+      <div className="no-print bg-white rounded-3xl p-6 border border-[#311309]/10 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <span className="font-headline font-bold text-xs uppercase tracking-widest text-[#EA580C]">
             Laporan Keuangan &amp; Operasional • Khusus Admin Pusat
           </span>
           <h1 className="font-headline font-black text-2xl sm:text-3xl text-[#311309] tracking-tight mt-0.5">
-            Laporan Bulanan — {currentMonthName}
+            Laporan Bulanan — {currentPeriodLabel}
           </h1>
           <p className="font-body text-xs sm:text-sm text-[#5C4033] mt-1">
             Rekapitulasi penjualan, omzet seluruh cabang, dan performa produk Cheeseholic.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded-xl font-headline font-extrabold text-xs sm:text-sm shadow-sm active:scale-95 transition-all cursor-pointer shrink-0"
-        >
-          <span className="material-symbols-outlined text-lg">print</span>
-          <span>Cetak Laporan Bulanan</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <select
+            aria-label="Pilih periode laporan"
+            value={selectedPeriod}
+            onChange={(e) => setSelectedPeriod(e.target.value)}
+            className="px-4 py-3 rounded-xl bg-[#FFFDF5] border border-[#311309]/15 font-headline font-bold text-xs sm:text-sm text-[#311309] focus:outline-none focus:ring-2 focus:ring-[#EA580C]"
+          >
+            {availableMonths.map((m) => (
+              <option key={m} value={m}>
+                {formatMonthLabel(m)}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded-xl font-headline font-extrabold text-xs sm:text-sm shadow-sm active:scale-95 transition-all cursor-pointer shrink-0"
+          >
+            <span className="material-symbols-outlined text-lg">print</span>
+            <span>Cetak Laporan Bulanan</span>
+          </button>
+        </div>
       </div>
 
       {/* Printable Report Sheet Container */}
@@ -83,7 +127,7 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
               CHEESEHOLIC INDONESIA — LAPORAN BULANAN PUSAT
             </span>
             <p className="text-xs text-[#5C4033] mt-0.5">
-              Periode: <strong>{currentMonthName}</strong> • Diterbitkan oleh: Admin Pusat &amp; Manajemen
+              Periode: <strong>{currentPeriodLabel}</strong> • Diterbitkan oleh: Admin Pusat &amp; Manajemen
             </p>
           </div>
           <div className="text-right font-mono-nums text-xs text-[#5C4033]">
@@ -182,35 +226,41 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
           <h2 className="font-headline font-black text-lg text-[#311309]">
             Performa Penjualan Varian Cheesecake Terlaris
           </h2>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr className="border-b-2 border-[#311309] text-xs font-headline font-extrabold uppercase text-[#311309]">
-                  <th className="py-3 pr-4">Peringkat &amp; Varian</th>
-                  <th className="py-3 px-3 text-right">Box Terjual</th>
-                  <th className="py-3 pl-4 text-right">Kontribusi Omzet</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-stone-200">
-                {topVariants.map((v, idx) => (
-                  <tr key={v.name} className="hover:bg-stone-50">
-                    <td className="py-3 pr-4 font-headline font-bold text-[#311309] flex items-center gap-2">
-                      <span className="w-6 h-6 rounded-full bg-[#FFCC00] text-[#311309] flex items-center justify-center text-xs font-black">
-                        #{idx + 1}
-                      </span>
-                      <span>{v.name}</span>
-                    </td>
-                    <td className="py-3 px-3 text-right font-mono-nums font-semibold text-[#5C4033]">
-                      {v.qty} box
-                    </td>
-                    <td className="py-3 pl-4 text-right font-mono-nums font-black text-[#EA580C]">
-                      {formatRupiah(v.revenue)}
-                    </td>
+          {topVariants.length === 0 ? (
+            <p className="text-xs text-[#5C4033] py-6 text-center bg-[#FFFDF7] rounded-xl border border-[#311309]/10">
+              Belum ada transaksi pada periode {currentPeriodLabel}.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="border-b-2 border-[#311309] text-xs font-headline font-extrabold uppercase text-[#311309]">
+                    <th className="py-3 pr-4">Peringkat &amp; Varian</th>
+                    <th className="py-3 px-3 text-right">Box Terjual</th>
+                    <th className="py-3 pl-4 text-right">Kontribusi Omzet</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-stone-200">
+                  {topVariants.map((v, idx) => (
+                    <tr key={v.name} className="hover:bg-stone-50">
+                      <td className="py-3 pr-4 font-headline font-bold text-[#311309] flex items-center gap-2">
+                        <span className="w-6 h-6 rounded-full bg-[#FFCC00] text-[#311309] flex items-center justify-center text-xs font-black">
+                          #{idx + 1}
+                        </span>
+                        <span>{v.name}</span>
+                      </td>
+                      <td className="py-3 px-3 text-right font-mono-nums font-semibold text-[#5C4033]">
+                        {v.qty} box
+                      </td>
+                      <td className="py-3 pl-4 text-right font-mono-nums font-black text-[#EA580C]">
+                        {formatRupiah(v.revenue)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
 
         {/* Signatures Footer */}

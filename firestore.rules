@@ -18,29 +18,98 @@ service cloud.firestore {
       return resource.data;
     }
 
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isNullableString(data, key, maxLen) {
+      return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= maxLen);
+    }
+
     // DirectOrder Validator
     function isValidOrder(data) {
       return data.id is string && data.id.size() > 0 && data.id.size() <= 64 &&
              data.outletId is string && data.outletId.size() > 0 && data.outletId.size() <= 64 &&
              data.customerName is string && data.customerName.size() <= 120 &&
-             data.totalQty is number && data.totalQty >= 0 &&
-             data.totalPrice is number && data.totalPrice >= 0 &&
-             data.status in ['Baru', 'Diproses', 'Siap', 'Selesai', 'Dibatalkan', 'Batal'] &&
-             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+             data.totalQty is number && data.totalQty >= 0 && data.totalQty <= 1000 &&
+             data.totalPrice is number && data.totalPrice >= 0 && data.totalPrice <= 100000000 &&
+             data.status in [
+               'PENDING_VERIFICATION',
+               'COMPLETED',
+               'CANCELLED',
+               'Baru',
+               'Diproses',
+               'Siap',
+               'Selesai',
+               'Dibatalkan',
+               'Batal'
+             ] &&
+             isOptionalString(data, 'orderCode', 64) &&
+             isOptionalString(data, 'createdAt', 64) &&
+             isOptionalString(data, 'createdAtIso', 64) &&
+             isOptionalString(data, 'updatedAt', 64) &&
+             isOptionalString(data, 'outletName', 100) &&
+             isOptionalString(data, 'customerPhone', 30) &&
+             isOptionalString(data, 'address', 300) &&
+             isOptionalString(data, 'notes', 300) &&
+             (!( 'deliveryMode' in data ) || data.deliveryMode in ['delivery', 'takeaway']) &&
+             (!( 'paymentMethod' in data ) || data.paymentMethod in ['QRIS', 'Transfer BCA', 'Transfer Mandiri', 'Tunai', 'Tunai di Outlet']) &&
+             (!( 'paymentStatus' in data ) || data.paymentStatus in ['Lunas', 'Menunggu Verifikasi', 'Bayar di Tempat']) &&
+             (!( 'readByOutlet' in data ) || data.readByOutlet is bool) &&
+             (!( 'items' in data ) || (data.items is list && data.items.size() <= 50)) &&
+             (!( 'verifiedBy' in data ) || data.verifiedBy == null || data.verifiedBy is number || (data.verifiedBy is string && data.verifiedBy.size() <= 64)) &&
+             isNullableString(data, 'verifiedByName', 120) &&
+             isNullableString(data, 'verifiedAt', 64);
     }
 
-    // Orders Collection: Customers place direct orders; Branch/Admin console reads & transitions status
+    // Orders Collection: Customers place direct orders; Branch/Kitchen/Admin console reads & transitions status
     match /orders/{orderId} {
       allow read: if true;
       allow create: if isValidId(orderId) &&
         isValidOrder(incoming()) &&
         incoming().keys().hasAll(['id', 'outletId', 'customerName', 'totalQty', 'totalPrice', 'status']) &&
+        incoming().keys().hasOnly([
+          'id',
+          'orderCode',
+          'createdAt',
+          'createdAtIso',
+          'updatedAt',
+          'outletId',
+          'outletName',
+          'customerName',
+          'customerPhone',
+          'deliveryMode',
+          'address',
+          'notes',
+          'paymentMethod',
+          'paymentStatus',
+          'items',
+          'totalQty',
+          'totalPrice',
+          'status',
+          'readByOutlet',
+          'verifiedBy',
+          'verifiedByName',
+          'verifiedAt'
+        ]) &&
         incoming().id == orderId;
       allow update: if isValidId(orderId) &&
         isValidOrder(incoming()) &&
         incoming().id == existing().id &&
         incoming().outletId == existing().outletId &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'readByOutlet', 'updatedAt']);
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'orderCode',
+          'createdAtIso',
+          'status',
+          'readByOutlet',
+          'updatedAt',
+          'paymentStatus',
+          'verifiedBy',
+          'verifiedByName',
+          'verifiedAt',
+          'address',
+          'notes'
+        ]);
       allow delete: if false;
     }
 
@@ -48,7 +117,9 @@ service cloud.firestore {
     function isValidInventory(data, outletId) {
       return data.outletId is string && data.outletId == outletId &&
              data.stocks is map &&
-             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+             data.keys().hasAll(['outletId', 'stocks']) &&
+             data.keys().hasOnly(['outletId', 'stocks', 'updatedAt']) &&
+             isOptionalString(data, 'updatedAt', 64);
     }
 
     // Inventory Collection: Real-time box counts per outlet branch
@@ -61,19 +132,49 @@ service cloud.firestore {
     // DispatchLog Validator
     function isValidDispatch(data) {
       return data.id is string && data.id.size() > 0 && data.id.size() <= 64 &&
-             data.quantity is number && data.quantity >= 0 &&
+             data.quantity is number && data.quantity >= 0 && data.quantity <= 1000 &&
              data.status in ['Disiapkan', 'Dalam Perjalanan', 'Tiba di Outlet', 'Selesai & Diterima'] &&
-             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+             isOptionalString(data, 'timestamp', 64) &&
+             isOptionalString(data, 'fromOutletOrKitchen', 120) &&
+             isOptionalString(data, 'targetOutletId', 64) &&
+             isOptionalString(data, 'targetOutletName', 120) &&
+             isOptionalString(data, 'productName', 120) &&
+             isOptionalString(data, 'courierName', 120) &&
+             isOptionalString(data, 'courierPhone', 30) &&
+             isOptionalString(data, 'notes', 300) &&
+             isOptionalString(data, 'updatedAt', 64);
     }
 
     // DispatchLogs Collection: Stock supply transfers from Kitchen to Outlets
     match /dispatchLogs/{logId} {
       allow read: if true;
-      allow create: if isValidId(logId) && isValidDispatch(incoming()) && incoming().id == logId;
+      allow create: if isValidId(logId) &&
+        isValidDispatch(incoming()) &&
+        incoming().keys().hasAll(['id', 'quantity', 'status']) &&
+        incoming().keys().hasOnly([
+          'id',
+          'timestamp',
+          'fromOutletOrKitchen',
+          'targetOutletId',
+          'targetOutletName',
+          'productName',
+          'quantity',
+          'courierName',
+          'courierPhone',
+          'status',
+          'notes',
+          'updatedAt'
+        ]) &&
+        incoming().id == logId;
       allow update: if isValidId(logId) &&
         isValidDispatch(incoming()) &&
         incoming().id == existing().id &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'updatedAt',
+          'notes',
+          'courierPhone'
+        ]);
       allow delete: if false;
     }
   }

@@ -33,7 +33,7 @@ export interface StaffAuthenticatedRequest extends Request {
 }
 
 declare global {
-  var _cheeseholicSessionSecret: string | undefined;
+  var _cheeseholicSharedSessionSecret: string | undefined;
 }
 
 function getSessionSecret(): string {
@@ -41,10 +41,22 @@ function getSessionSecret(): string {
     process.env.STAFF_SESSION_SECRET?.trim() ||
     process.env.SESSION_SECRET?.trim();
   if (configured) return configured;
-  if (!global._cheeseholicSessionSecret) {
-    global._cheeseholicSessionSecret = crypto.randomBytes(32).toString('hex');
+
+  const dbSeed = process.env.DATABASE_URL?.trim();
+  if (dbSeed) {
+    return crypto
+      .createHmac('sha256', 'cheeseholic-staff-session-v1')
+      .update(dbSeed)
+      .digest('hex');
   }
-  return global._cheeseholicSessionSecret;
+
+  if (!global._cheeseholicSharedSessionSecret) {
+    global._cheeseholicSharedSessionSecret = crypto
+      .createHash('sha256')
+      .update('cheeseholic-local-fallback-secret-bdl-2026')
+      .digest('hex');
+  }
+  return global._cheeseholicSharedSessionSecret;
 }
 
 export function mapDbRoleToStaffRole(dbRole: string | null | undefined): StaffRole {

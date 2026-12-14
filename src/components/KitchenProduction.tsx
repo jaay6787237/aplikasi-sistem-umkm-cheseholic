@@ -23,7 +23,7 @@ interface KitchenProductionProps {
   inventoryState: Record<string, Record<string, VariantStock>>;
   dispatchLogs?: StockDispatchLog[];
   onAddDispatchLog: (log: StockDispatchLog) => void;
-  onGoToDashboard: () => void;
+  onGoToDashboard?: () => void;
   readOnlyMonitoring?: boolean;
 }
 
@@ -238,16 +238,18 @@ export const KitchenProduction: React.FC<KitchenProductionProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={onGoToDashboard}
-            className="btn-press px-4 py-2.5 bg-[#FFF8E1] hover:bg-[#FFCC00]/50 text-[#311309] rounded-xl font-headline font-bold text-xs flex items-center gap-1.5 cursor-pointer border border-[#311309]/10"
-          >
-            <span className="material-symbols-outlined text-base">dashboard</span>
-            <span>Admin Outlet</span>
-          </button>
-        </div>
+        {onGoToDashboard && (
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onGoToDashboard}
+              className="btn-press px-4 py-2.5 bg-[#FFF8E1] hover:bg-[#FFCC00]/50 text-[#311309] rounded-xl font-headline font-bold text-xs flex items-center gap-1.5 cursor-pointer border border-[#311309]/10"
+            >
+              <span className="material-symbols-outlined text-base">dashboard</span>
+              <span>Admin Outlet</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Inline BOM Feedback Alert */}
@@ -343,7 +345,7 @@ export const KitchenProduction: React.FC<KitchenProductionProps> = ({
                       <p className="font-headline font-bold text-xs text-[#311309]">
                         {order.customerName} •{' '}
                         <span className="text-[#EA580C]">
-                          {order.deliveryMode === 'delivery' ? 'Antar Kurir' : 'Ambil Sendiri'}
+                          {order.deliveryMode === 'delivery' ? 'Antar dengan Ojol' : 'Ambil Sendiri'}
                         </span>
                       </p>
                       <ul className="mt-1.5 space-y-1">

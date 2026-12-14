@@ -258,18 +258,31 @@ export async function completeRemoteOrderVerification(code: string): Promise<{
 }
 
 // 3. Update Order Status
-export async function updateRemoteOrderStatus(orderId: string, status: OrderStatus): Promise<boolean> {
+export async function updateRemoteOrderStatus(
+  orderId: string,
+  status: OrderStatus
+): Promise<{
+  success: boolean;
+  order?: DirectOrder;
+  inventory?: Record<string, Record<string, VariantStock>>;
+  stockLogs?: StockLogEntry[];
+}> {
   try {
-    const res = await fetch(`/api/orders/${orderId}/status`, {
+    const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}/status`, {
       method: 'PATCH',
       headers: getStaffHeaders(),
       body: JSON.stringify({ status }),
     });
     const json = await res.json();
-    return !!json.success;
+    return {
+      success: !!json.success,
+      order: json.order,
+      inventory: json.inventory,
+      stockLogs: json.stockLogs,
+    };
   } catch (err) {
     console.warn('[Order] Status update error:', err);
-    return false;
+    return { success: false };
   }
 }
 

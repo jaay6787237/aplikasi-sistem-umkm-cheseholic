@@ -218,8 +218,31 @@ apiRouter.post('/orders', verifyApiKey, async (req: Request, res: Response) => {
     return res.status(400).json({ success: false, error: 'Data pesanan atau cabang outlet tidak lengkap.' });
   }
 
+  const sanitizedItems = [];
+  let computedQty = 0;
+  let computedTotal = 0;
+  for (const item of orderData.items) {
+    const qty = Number(item?.qty);
+    if (!item || typeof item.productId !== 'string' || !item.productId.trim() || !Number.isInteger(qty) || qty < 1 || qty > 500) {
+      return res.status(400).json({ success: false, error: 'Jumlah atau varian item pesanan tidak valid.' });
+    }
+    const unitPrice = typeof item.price === 'number' && item.price > 0 ? item.price : 25000;
+    const subtotal = qty * unitPrice;
+    computedQty += qty;
+    computedTotal += subtotal;
+    sanitizedItems.push({
+      ...item,
+      qty,
+      price: unitPrice,
+      subtotal,
+    });
+  }
+
   const normalizedOrder = {
     ...orderData,
+    items: sanitizedItems,
+    totalQty: computedQty,
+    totalPrice: computedTotal,
     status: 'PENDING_VERIFICATION',
   };
 
@@ -246,12 +269,9 @@ apiRouter.post('/orders', verifyApiKey, async (req: Request, res: Response) => {
       return res.status(409).json({ success: false, error: error.message });
     }
     console.error('Order creation failed:', error);
-    const fallback = addOrder(normalizedOrder);
-    return res.status(201).json({
-      success: true,
-      message: `Pesanan ${fallback.order.orderCode || fallback.order.id} dicatat.`,
-      order: fallback.order,
-      inventory: fallback.inventory,
+    return res.status(500).json({
+      success: false,
+      error: 'Gagal menyimpan pesanan ke database. Silakan coba lagi sesaat.',
     });
   }
 });
@@ -374,51 +394,79 @@ async function handleVerifyAndCompleteOrder(req: StaffAuthenticatedRequest, res:
 apiRouter.post('/orders/verify', verifyApiKey, requireStaffAuth, handleVerifyAndCompleteOrder);
 apiRouter.patch('/orders/:code/verify', verifyApiKey, requireStaffAuth, handleVerifyAndCompleteOrder);
 
-// 4. Update Order Status (legacy/KDS transitions)
+const ALLOWED_ORDER_STATUSES = new Set([
+  'PENDING_VERIFICATION',
+  'COMPLETED',
+  'CANCELLED',
+  'Baru',
+  'Diproses',
+  'Siap',
+  'Selesai',
+  'Dibatalkan',
+  'Batal',
+]);
+
+// 4. Update Order Status (legacy/KDS transitions with automatic BOM stock deduction on completion)
 apiRouter.patch('/orders/:id/status', verifyApiKey, requireStaffAuth, async (req: StaffAuthenticatedRequest, res: Response) => {
   const id = String(req.params.id);
   const { status } = req.body;
 
-  if (!status) {
-    return res.status(400).json({ success: false, error: 'Status baru wajib disertakan' });
+  if (!status || typeof status !== 'string' || !ALLOWED_ORDER_STATUSES.has(status)) {
+    return res.status(400).json({ success: false, error: 'Status pesanan baru tidak valid.' });
   }
 
   try {
     if (isPostgresConfigured()) {
       if (req.staff?.role === 'outlet') {
         const state = await getFullStateFromPg();
-        const target = state.orders.find((o) => o.id === id);
+        const target = state.orders.find((o) => o.id === id || o.orderCode === id);
         if (target && !canStaffAccessBranch(req.staff, target.outletId)) {
           return res.status(403).json({ success: false, error: 'Akses ditolak untuk cabang lain.' });
         }
       }
 
-      const updatedOrder = await updateOrderStatusInPg(id, status);
+      const updatedOrder = await updateOrderStatusInPg(id, status as Parameters<typeof updateOrderStatusInPg>[1], {
+        staffDbUserId: req.staff?.dbUserId ?? null,
+        staffName: req.staff?.name,
+      });
       if (!updatedOrder) {
         return res.status(404).json({ success: false, error: `Pesanan dengan ID ${id} tidak ditemukan` });
       }
+      const [inventory, stockLogs] = await Promise.all([
+        getInventoryMapFromPg(),
+        getStockLogsFromPg(req.staff?.role === 'outlet' ? req.staff.outletId : undefined),
+      ]);
       return res.json({
         success: true,
         message: `Status pesanan ${id} berhasil diubah menjadi ${status}`,
         order: updatedOrder,
+        inventory,
+        stockLogs,
       });
     }
 
     if (req.staff?.role === 'outlet') {
-      const target = getDatabase().orders.find((o) => o.id === id);
+      const target = getDatabase().orders.find((o) => o.id === id || o.orderCode === id);
       if (target && !canStaffAccessBranch(req.staff, target.outletId)) {
         return res.status(403).json({ success: false, error: 'Akses ditolak untuk cabang lain.' });
       }
     }
 
-    const updatedOrder = updateOrderStatus(id, status);
+    const updatedOrder = updateOrderStatus(
+      id,
+      status as Parameters<typeof updateOrderStatus>[1],
+      req.staff?.name
+    );
     if (!updatedOrder) {
       return res.status(404).json({ success: false, error: `Pesanan dengan ID ${id} tidak ditemukan` });
     }
+    const memDb = getDatabase();
     return res.json({
       success: true,
       message: `Status pesanan ${id} berhasil diubah menjadi ${status}`,
       order: updatedOrder,
+      inventory: memDb.inventory,
+      stockLogs: memDb.stockLogs,
     });
   } catch (error: unknown) {
     console.error('Order status update error:', error);

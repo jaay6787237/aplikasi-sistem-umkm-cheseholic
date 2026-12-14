@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { AuthUserSession } from './LoginScreen';
-import { sounds } from '../utils/soundEffects';
 import { canViewAdminDashboard } from '../utils/authGuard';
 
 export type NavTab =
@@ -30,18 +29,9 @@ export const Header: React.FC<HeaderProps> = ({
   openLoginModal,
   currentUser,
 }) => {
-  const [isMuted, setIsMuted] = useState<boolean>(!sounds.isEnabled());
   const isStaffLoggedIn = canViewAdminDashboard(currentUser);
 
-  const toggleMute = () => {
-    const nextMuted = !isMuted;
-    sounds.setSoundEnabled(!nextMuted);
-    setIsMuted(nextMuted);
-    if (!nextMuted) sounds.playPop();
-  };
-
   const handleNavClick = (tab: NavTab) => {
-    sounds.playPop();
     setActiveTab(tab);
   };
 
@@ -126,25 +116,12 @@ export const Header: React.FC<HeaderProps> = ({
           )}
         </nav>
 
-        {/* Zone 3: Sound toggle + Staff Login + Checkout CTA */}
+        {/* Zone 3: Staff Login + Checkout CTA */}
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={toggleMute}
-            aria-label={isMuted ? 'Nyalakan suara' : 'Bisukan suara'}
-            title={isMuted ? 'Suara dimatikan' : 'Suara aktif'}
-            className="hidden sm:flex w-9 h-9 rounded-xl bg-white/80 hover:bg-white text-[#311309] items-center justify-center border border-[#311309]/15 transition-colors cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-lg">
-              {isMuted ? 'volume_off' : 'volume_up'}
-            </span>
-          </button>
-
           <button
             type="button"
             data-testid="header-staff-login-btn"
             onClick={() => {
-              sounds.playPop();
               openLoginModal();
             }}
             className="btn-press hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-[#FFFDF5] text-[#311309] font-headline font-bold text-xs border border-[#311309]/15 shadow-xs cursor-pointer whitespace-nowrap shrink-0"
@@ -158,7 +135,6 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={() => {
-              sounds.playPop();
               openCartModal();
             }}
             data-testid="open-checkout-drawer"

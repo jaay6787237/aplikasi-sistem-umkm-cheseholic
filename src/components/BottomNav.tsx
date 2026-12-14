@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavTab } from './Header';
 import { AuthUserSession } from './LoginScreen';
+import { canViewAdminDashboard } from '../utils/authGuard';
 
 interface BottomNavProps {
   activeTab: NavTab;
@@ -10,8 +11,6 @@ interface BottomNavProps {
   newOrdersCount: number;
   openLoginModal: () => void;
 }
-
-import { canViewAdminDashboard } from '../utils/authGuard';
 
 export const BottomNav: React.FC<BottomNavProps> = ({
   activeTab,
@@ -29,68 +28,83 @@ export const BottomNav: React.FC<BottomNavProps> = ({
     >
       <div
         className={`grid ${
-          isStaffLoggedIn ? 'grid-cols-5' : 'grid-cols-4'
+          isStaffLoggedIn ? 'grid-cols-6' : 'grid-cols-5'
         } items-center h-16 px-1 text-center`}
       >
         <button
           type="button"
           onClick={() => setActiveTab('menu')}
-          className={`btn-press flex flex-col items-center justify-center min-h-[44px] gap-0.5 cursor-pointer ${
+          className={`btn-press min-w-0 flex flex-col items-center justify-center min-h-[44px] gap-0.5 cursor-pointer ${
             activeTab === 'menu'
               ? 'text-[#EA580C] font-bold'
               : 'text-[#5C4033] hover:text-[#311309]'
           }`}
         >
           <span className="material-symbols-outlined text-xl">bakery_dining</span>
-          <span className="text-[10px] font-body">Menu</span>
+          <span className="text-[10px] font-body truncate max-w-full">Menu</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('order')}
+          className={`btn-press min-w-0 flex flex-col items-center justify-center min-h-[44px] gap-0.5 cursor-pointer ${
+            activeTab === 'order'
+              ? 'text-[#EA580C] font-bold'
+              : 'text-[#5C4033] hover:text-[#311309]'
+          }`}
+        >
+          <span className="material-symbols-outlined text-xl">bolt</span>
+          <span className="text-[10px] font-body truncate max-w-full">Pesan</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('cabang')}
-          className={`btn-press flex flex-col items-center justify-center min-h-[44px] gap-0.5 cursor-pointer ${
+          className={`btn-press min-w-0 flex flex-col items-center justify-center min-h-[44px] gap-0.5 cursor-pointer ${
             activeTab === 'cabang'
               ? 'text-[#EA580C] font-bold'
               : 'text-[#5C4033] hover:text-[#311309]'
           }`}
         >
           <span className="material-symbols-outlined text-xl">storefront</span>
-          <span className="text-[10px] font-body">Cabang</span>
+          <span className="text-[10px] font-body truncate max-w-full">Cabang</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('cart')}
-          className="btn-press flex flex-col items-center justify-center min-h-[44px] gap-0.5 text-[#EA580C] font-bold cursor-pointer"
+          className="btn-press min-w-0 flex flex-col items-center justify-center min-h-[44px] gap-0.5 text-[#EA580C] font-bold cursor-pointer"
         >
           <span className="material-symbols-outlined text-xl">shopping_bag</span>
-          <span className="text-[10px] font-body font-mono-nums">Tas ({cartCount})</span>
+          <span className="text-[10px] font-body font-mono-nums truncate max-w-full">
+            Tas ({cartCount})
+          </span>
         </button>
 
         {isStaffLoggedIn && (
           <button
             type="button"
             onClick={() => setActiveTab('staff-portal')}
-            className={`btn-press flex flex-col items-center justify-center min-h-[44px] gap-0.5 cursor-pointer ${
+            className={`btn-press min-w-0 flex flex-col items-center justify-center min-h-[44px] gap-0.5 cursor-pointer ${
               activeTab === 'staff-portal'
                 ? 'text-[#EA580C] font-extrabold'
                 : 'text-[#5C4033] hover:text-[#311309]'
             }`}
           >
             <span className="material-symbols-outlined text-xl">dashboard</span>
-            <span className="text-[10px] font-body">Admin</span>
+            <span className="text-[10px] font-body truncate max-w-full">Admin</span>
           </button>
         )}
 
         <button
           type="button"
           onClick={openLoginModal}
-          className="btn-press flex flex-col items-center justify-center min-h-[44px] gap-0.5 text-[#5C4033] hover:text-[#311309] cursor-pointer"
+          className="btn-press min-w-0 flex flex-col items-center justify-center min-h-[44px] gap-0.5 text-[#5C4033] hover:text-[#311309] cursor-pointer"
         >
           <span className="material-symbols-outlined text-xl">
             {isStaffLoggedIn ? 'verified_user' : 'person'}
           </span>
-          <span className="text-[10px] font-body">
+          <span className="text-[10px] font-body truncate max-w-full">
             {isStaffLoggedIn ? 'Akun' : 'Staf'}
           </span>
         </button>

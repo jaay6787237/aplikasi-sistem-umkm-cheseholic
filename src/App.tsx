@@ -18,11 +18,17 @@ import { SyncStatusModal } from './components/SyncStatusModal';
 import { CHEESEHOLIC_PRODUCTS, CHEESEHOLIC_OUTLETS } from './data/cheeseholicData';
 import { calculateOrderTotals } from './utils/orderCalculator';
 import { VariantStock, StockDispatchLog, DispatchStatus, dispatchStockTransfer } from './utils/inventoryManager';
-import { DirectOrder, OrderStatus, StockLogEntry, isOrderPendingVerification } from './utils/orderManager';
-import { matchesBranch } from './utils/branchFilter';
+import {
+  DirectOrder,
+  OrderStatus,
+  StockLogEntry,
+  isOrderPendingVerification,
+  isOrderCompleted,
+  isOrderCancelled,
+} from './utils/orderManager';
+import { matchesBranch, normalizeBranchId } from './utils/branchFilter';
 import { canViewAdminDashboard, mapPostLoginTab, shouldNotifyStaffArrival } from './utils/authGuard';
 import { AuthUserSession } from './components/LoginScreen';
-import { sounds } from './utils/soundEffects';
 import {
   fetchRemoteSync,
   createRemoteOrder,
@@ -123,7 +129,6 @@ export default function App() {
       const activeSession = currentSessionRef.current;
       for (const log of newlyArrived) {
         if (shouldNotifyStaffArrival(activeSession, log.targetOutletId, matchesBranch)) {
-          sounds.playSuccess();
           addToast(
             `📦 Stok Baru Tiba (${log.id})`,
             `+${log.quantity} Box ${log.productName} telah tiba di ${log.targetOutletName} via ${log.courierName} dan stok otomatis bertambah.`,
@@ -156,7 +161,6 @@ export default function App() {
         if (remoteData.orders.length > prevOrderCountRef.current) {
           const newestOrder = remoteData.orders[0];
           if (newestOrder && currentSession?.outletId && matchesBranch(currentSession.outletId, newestOrder.outletId)) {
-            sounds.playOrderChime();
             addToast(
               `🔔 Pesanan Baru Masuk (${newestOrder.id})`,
               `${newestOrder.customerName} memesan ${newestOrder.totalQty} box cheesecake di ${newestOrder.outletName}`,
@@ -251,7 +255,6 @@ export default function App() {
       setInventoryState(res.inventory);
     }
 
-    sounds.playSuccess();
     addToast(
       'Pesanan Berhasil Dibuat!',
       `Kode Pesanan: ${finalOrder.orderCode || finalOrder.id} • Menunggu Verifikasi ${finalOrder.outletName}`,
@@ -270,7 +273,6 @@ export default function App() {
       stockLogs?: StockLogEntry[];
     }) => {
       mutationEpochRef.current += 1;
-      sounds.playSuccess();
       setOrders((prev) =>
         prev.map((o) =>
           o.id === payload.order.id || (o.orderCode && o.orderCode === payload.order.orderCode)
@@ -305,7 +307,6 @@ export default function App() {
   const handleRestockInventory = useCallback(
     async (outletId: string, productId: string, quantity: number, note?: string) => {
       mutationEpochRef.current += 1;
-      sounds.playSuccess();
       const res = await restockRemoteInventory(outletId, productId, quantity, note);
       if (!res.success) {
         addToast('Gagal Restok', res.error || 'Tidak dapat memproses restok.', 'info');
@@ -332,26 +333,74 @@ export default function App() {
     [addToast]
   );
 
-  const handleUpdateOrderStatus = async (orderId: string, newStatus: OrderStatus) => {
+  const handleUpdateOrderStatus = async (
+    orderId: string,
+    newStatus: OrderStatus,
+    customToast?: { title: string; message: string }
+  ) => {
     mutationEpochRef.current += 1;
-    sounds.playPop();
     const targetOrder = orders.find((o) => o.id === orderId);
+    const shouldDeductLocal =
+      targetOrder &&
+      !isOrderCompleted(targetOrder.status) &&
+      !isOrderCancelled(targetOrder.status) &&
+      isOrderCompleted(newStatus);
+
     setOrders((prev) =>
       prev.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o))
     );
 
-    addToast('Status Diperbarui', `Pesanan ${orderId} diubah menjadi "${newStatus}"`, 'info');
+    if (shouldDeductLocal && targetOrder) {
+      const normOutletId = normalizeBranchId(targetOrder.outletId);
+      const existingBranchStocks = inventoryState[normOutletId];
+      if (existingBranchStocks) {
+        const nextBranchStocks: Record<string, VariantStock> = { ...existingBranchStocks };
+        targetOrder.items.forEach((item) => {
+          const slot = nextBranchStocks[item.productId];
+          if (slot) {
+            nextBranchStocks[item.productId] = {
+              ...slot,
+              stock: Math.max(0, slot.stock - Math.max(0, item.qty)),
+            };
+          }
+        });
+        setInventoryState((prev) => ({
+          ...prev,
+          [normOutletId]: nextBranchStocks,
+        }));
+        saveInventoryToFirestore(normOutletId, nextBranchStocks).catch((e) =>
+          console.warn('[Firestore] KDS inv sync:', e)
+        );
+      }
+    }
+
+    if (customToast) {
+      addToast(customToast.title, customToast.message, 'success');
+    } else {
+      addToast('Status Diperbarui', `Pesanan ${orderId} diubah menjadi "${newStatus}"`, 'info');
+    }
+
     // Persist to Cloud Firestore & Server API
     updateOrderStatusInFirestore(orderId, newStatus, targetOrder).catch((e) =>
       console.warn('[Firestore] Order status:', e)
     );
-    await updateRemoteOrderStatus(orderId, newStatus);
+    const remoteRes = await updateRemoteOrderStatus(orderId, newStatus);
+    if (remoteRes.success) {
+      if (remoteRes.order) {
+        setOrders((prev) => prev.map((o) => (o.id === orderId ? remoteRes.order! : o)));
+      }
+      if (remoteRes.inventory) {
+        setInventoryState(remoteRes.inventory);
+      }
+      if (remoteRes.stockLogs) {
+        setStockLogs(remoteRes.stockLogs);
+      }
+    }
   };
 
   // Handlers for Stock Adjustments & Dispatches
   const handleUpdateStock = async (outletId: string, productId: string, newStock: number) => {
     mutationEpochRef.current += 1;
-    sounds.playPop();
     const existingOutletStocks = inventoryState[outletId];
     const updatedOutletStocks: Record<string, VariantStock> | null =
       existingOutletStocks && existingOutletStocks[productId]
@@ -383,7 +432,6 @@ export default function App() {
 
   const handleAddDispatchLog = async (newLog: StockDispatchLog) => {
     mutationEpochRef.current += 1;
-    sounds.playSuccess();
     setDispatchLogs((prev) => [newLog, ...prev]);
 
     if (newLog.status === 'Selesai & Diterima') {
@@ -421,7 +469,6 @@ export default function App() {
     newStatus: DispatchStatus
   ) => {
     mutationEpochRef.current += 1;
-    sounds.playSuccess();
     const existingLog = dispatchLogs.find((l) => l.id === logId);
     const targetUpdatedLog: StockDispatchLog | null = existingLog
       ? { ...existingLog, status: newStatus }
@@ -491,7 +538,6 @@ export default function App() {
 
   // Cart operations
   const updateQty = (productId: string, delta: number) => {
-    sounds.playPop();
     setCart((prev) => {
       const current = prev[productId] || 0;
       const next = current + delta;
@@ -516,7 +562,6 @@ export default function App() {
   const totals = calculateOrderTotals(cart, CHEESEHOLIC_PRODUCTS);
 
   const handleTabChange = (tab: NavTab) => {
-    sounds.playPop();
     if (tab === 'cart') {
       setIsCartModalOpen(true);
     } else if (tab === 'staff-portal' && !canViewAdminDashboard(currentSession)) {
@@ -598,7 +643,6 @@ export default function App() {
             <OutletsScreen
               outlets={CHEESEHOLIC_OUTLETS}
               onSelectOutletForOrder={(outletId) => {
-                sounds.playPop();
                 setSelectedOutletId(outletId);
                 setActiveTab('menu');
                 setIsCartModalOpen(true);
@@ -612,12 +656,10 @@ export default function App() {
               outlets={CHEESEHOLIC_OUTLETS}
               currentSession={currentSession}
               onLoginSuccess={(session) => {
-                sounds.playSuccess();
                 setCurrentSession(session);
                 addToast('Login Berhasil', `Selamat datang di terminal ${session.name}`, 'success');
               }}
               onLogout={() => {
-                sounds.playPop();
                 void logoutStaffAccount();
                 setCurrentSession(null);
                 setActiveTab('menu');
@@ -664,12 +706,10 @@ export default function App() {
         onClose={() => setIsLoginModalOpen(false)}
         currentSession={currentSession}
         onLoginSuccess={(session) => {
-          sounds.playSuccess();
           setCurrentSession(session);
           addToast('Login Berhasil', `Selamat datang ${session.name}`, 'success');
         }}
         onLogout={() => {
-          sounds.playPop();
           void logoutStaffAccount();
           setCurrentSession(null);
           setActiveTab('menu');

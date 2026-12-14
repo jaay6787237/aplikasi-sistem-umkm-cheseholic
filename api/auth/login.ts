@@ -58,7 +58,7 @@ export type NeonQueryRunner = (
 ) => Promise<DbUserRow[]>;
 
 declare global {
-  var _cheeseholicVercelSessionSecret: string | undefined;
+  var _cheeseholicSharedSessionSecret: string | undefined;
 }
 
 function getSessionSecret(): string {
@@ -67,10 +67,21 @@ function getSessionSecret(): string {
     process.env.SESSION_SECRET?.trim();
   if (configured) return configured;
 
-  if (!global._cheeseholicVercelSessionSecret) {
-    global._cheeseholicVercelSessionSecret = crypto.randomBytes(32).toString('hex');
+  const dbSeed = process.env.DATABASE_URL?.trim();
+  if (dbSeed) {
+    return crypto
+      .createHmac('sha256', 'cheeseholic-staff-session-v1')
+      .update(dbSeed)
+      .digest('hex');
   }
-  return global._cheeseholicVercelSessionSecret;
+
+  if (!global._cheeseholicSharedSessionSecret) {
+    global._cheeseholicSharedSessionSecret = crypto
+      .createHash('sha256')
+      .update('cheeseholic-local-fallback-secret-bdl-2026')
+      .digest('hex');
+  }
+  return global._cheeseholicSharedSessionSecret;
 }
 
 export function mapDbRoleToStaffRole(

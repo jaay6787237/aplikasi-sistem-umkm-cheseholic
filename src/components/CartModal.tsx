@@ -10,6 +10,7 @@ import {
 } from '../utils/orderManager';
 import { BANK_ACCOUNTS } from '../data/cheeseholicData';
 import { DessertImage } from './DessertImage';
+import { saveReceiptToGallery } from '../utils/receiptGenerator';
 
 interface CartModalProps {
   isOpen: boolean;
@@ -50,6 +51,9 @@ export const CartModal: React.FC<CartModalProps> = ({
   const [copiedBank, setCopiedBank] = useState<boolean>(false);
   const [copiedCode, setCopiedCode] = useState<boolean>(false);
   const [qrImgFailed, setQrImgFailed] = useState<boolean>(false);
+  const [isSavingReceipt, setIsSavingReceipt] = useState<boolean>(false);
+  const [receiptSavedLabel, setReceiptSavedLabel] = useState<string | null>(null);
+  const [receiptActionError, setReceiptActionError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -138,21 +142,56 @@ export const CartModal: React.FC<CartModalProps> = ({
   const handleCloseDrawer = () => {
     setSubmittedOrder(null);
     setCheckoutError(null);
+    setReceiptSavedLabel(null);
+    setReceiptActionError(null);
     onClose();
+  };
+
+  const handlePrintReceipt = () => {
+    if (typeof window === 'undefined') return;
+    document.body.classList.add('printing-receipt');
+    const cleanup = () => {
+      document.body.classList.remove('printing-receipt');
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+    window.print();
+    setTimeout(cleanup, 1500);
+  };
+
+  const handleSaveReceiptToGallery = async () => {
+    if (!submittedOrder || isSavingReceipt) return;
+    setIsSavingReceipt(true);
+    setReceiptActionError(null);
+    try {
+      const outcome = await saveReceiptToGallery(submittedOrder);
+      setReceiptSavedLabel(
+        outcome.method === 'share' ? 'Dibagikan / Tersimpan ✓' : 'Struk Tersimpan ✓'
+      );
+      setTimeout(() => setReceiptSavedLabel(null), 3500);
+    } catch (err) {
+      setReceiptActionError(
+        err instanceof Error ? err.message : 'Gagal menyimpan gambar struk.'
+      );
+    } finally {
+      setIsSavingReceipt(false);
+    }
   };
 
   return (
     <div
-      className="no-print fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex justify-end animate-in fade-in duration-200"
+      className={`${
+        submittedOrder ? 'receipt-modal-backdrop' : 'no-print'
+      } fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex justify-end animate-in fade-in duration-200`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="checkout-drawer-title"
     >
-      <div className="flex-1" onClick={handleCloseDrawer} aria-hidden="true" />
+      <div className="no-print flex-1" onClick={handleCloseDrawer} aria-hidden="true" />
 
-      <aside className="bg-white w-full max-w-md h-full shadow-2xl flex flex-col border-l border-[#311309]/15 animate-in slide-in-from-right duration-200">
+      <aside className="receipt-drawer-shell bg-white w-full max-w-md h-full shadow-2xl flex flex-col border-l border-[#311309]/15 animate-in slide-in-from-right duration-200">
         {/* Drawer Header */}
-        <div className="bg-[#FFCC00] px-5 py-4 flex items-center justify-between border-b border-[#311309]/15 shrink-0">
+        <div className="no-print bg-[#FFCC00] px-5 py-4 flex items-center justify-between border-b border-[#311309]/15 shrink-0">
           <div className="flex items-center gap-2.5">
             <span className="material-symbols-outlined text-[#311309] text-2xl">
               {submittedOrder ? 'receipt_long' : 'shopping_bag'}
@@ -189,8 +228,19 @@ export const CartModal: React.FC<CartModalProps> = ({
             className="flex-1 p-5 sm:p-6 overflow-y-auto flex flex-col justify-between gap-5"
           >
             <div className="space-y-4">
+              {/* Print-only Official Brand Header */}
+              <div className="hidden print:block text-center pb-3 border-b border-dashed border-[#311309]/30">
+                <p className="font-headline font-black text-xl text-[#311309] tracking-tight">
+                  CHEESEHOLIC
+                </p>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#5C4033]">
+                  Struk Pemesanan Resmi • {submittedOrder.outletName}
+                </p>
+                <p className="text-[10px] text-[#5C4033] mt-0.5">{submittedOrder.createdAt}</p>
+              </div>
+
               <div className="text-center space-y-2">
-                <div className="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+                <div className="no-print w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
                   <span className="material-symbols-outlined text-3xl">verified</span>
                 </div>
                 <span className="inline-block px-3 py-1 rounded-md bg-[#FFF8E1] border border-[#FFCC00] font-headline font-extrabold text-[11px] uppercase tracking-wider text-[#B45309]">
@@ -199,13 +249,13 @@ export const CartModal: React.FC<CartModalProps> = ({
               </div>
 
               {/* Large Clear Order Code Box */}
-              <div className="p-5 rounded-2xl bg-[#311309] text-white text-center space-y-2 border-2 border-[#FFCC00] shadow-md">
-                <span className="text-[11px] font-headline font-bold uppercase tracking-widest text-[#FFCC00] block">
+              <div className="p-5 rounded-2xl bg-[#311309] text-white text-center space-y-2 border-2 border-[#FFCC00] shadow-md print:bg-white print:text-[#311309] print:border-[#311309] print:shadow-none">
+                <span className="text-[11px] font-headline font-bold uppercase tracking-widest text-[#FFCC00] print:text-[#311309] block">
                   KODE PESANAN ANDA
                 </span>
                 <p
                   data-testid="receipt-order-code"
-                  className="font-mono font-black text-3xl sm:text-4xl tracking-widest text-white select-all"
+                  className="font-mono font-black text-3xl sm:text-4xl tracking-widest text-white print:text-[#311309] select-all"
                 >
                   {submittedOrder.orderCode || submittedOrder.id}
                 </p>
@@ -218,7 +268,7 @@ export const CartModal: React.FC<CartModalProps> = ({
                     setCopiedCode(true);
                     setTimeout(() => setCopiedCode(false), 2500);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FFCC00] text-[#311309] font-headline font-bold text-xs cursor-pointer"
+                  className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FFCC00] text-[#311309] font-headline font-bold text-xs cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-sm">content_copy</span>
                   <span>{copiedCode ? 'Kode Tersalin ✓' : 'Salin Kode Pesanan'}</span>
@@ -289,13 +339,49 @@ export const CartModal: React.FC<CartModalProps> = ({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={handleCloseDrawer}
-              className="btn-press w-full py-3.5 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded-xl font-headline font-extrabold text-sm cursor-pointer shrink-0"
-            >
-              Selesai &amp; Kembali ke Etalase
-            </button>
+            <div className="no-print space-y-2.5 shrink-0">
+              {receiptActionError && (
+                <p role="alert" className="text-xs font-bold text-rose-700 text-center">
+                  {receiptActionError}
+                </p>
+              )}
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  data-testid="print-receipt-btn"
+                  onClick={handlePrintReceipt}
+                  className="btn-press py-2.5 px-3 rounded-xl bg-white hover:bg-[#FFF8E1] text-[#311309] border border-[#311309]/25 font-headline font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-base">print</span>
+                  <span>Cetak Struk</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="save-receipt-gallery-btn"
+                  disabled={isSavingReceipt}
+                  onClick={handleSaveReceiptToGallery}
+                  className="btn-press py-2.5 px-3 rounded-xl bg-[#311309] hover:bg-[#4A1D0F] disabled:opacity-60 text-[#FFCC00] font-headline font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-base">
+                    {receiptSavedLabel ? 'check_circle' : 'download'}
+                  </span>
+                  <span>
+                    {isSavingReceipt
+                      ? 'Menyimpan...'
+                      : receiptSavedLabel || 'Simpan ke Galeri'}
+                  </span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleCloseDrawer}
+                className="btn-press w-full py-3.5 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded-xl font-headline font-extrabold text-sm cursor-pointer"
+              >
+                Selesai &amp; Kembali ke Etalase
+              </button>
+            </div>
           </div>
         ) : (
           <form onSubmit={handleCheckoutSubmit} className="flex-1 flex flex-col min-h-0">

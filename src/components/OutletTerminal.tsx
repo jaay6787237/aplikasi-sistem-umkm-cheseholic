@@ -8,7 +8,13 @@
 import { useState, useEffect } from 'react';
 import { Outlet, formatRupiah } from '../utils/orderCalculator';
 import { VariantStock, StockDispatchLog } from '../utils/inventoryManager';
-import { DirectOrder, OrderStatus, playOrderNotificationSound } from '../utils/orderManager';
+import {
+  DirectOrder,
+  OrderStatus,
+  isOrderPendingVerification,
+  isOrderCompleted,
+} from '../utils/orderManager';
+import { matchesBranch, normalizeBranchId } from '../utils/branchFilter';
 
 interface OutletTerminalProps {
   currentOutlet: Outlet;
@@ -32,53 +38,51 @@ export function OutletTerminal({
   onChangeOutletLogin,
 }: OutletTerminalProps) {
   const [activeTab, setActiveTab] = useState<'all' | 'Baru' | 'Diproses' | 'Siap' | 'Selesai'>('Baru');
-  const [isAudioEnabled, setIsAudioEnabled] = useState<boolean>(true);
   const [activeAlertOrder, setActiveAlertOrder] = useState<DirectOrder | null>(null);
   const [lastOrderCount, setLastOrderCount] = useState<number>(0);
   const [receiptSuccessMsg, setReceiptSuccessMsg] = useState<string | null>(null);
 
   // Filter orders belonging to this outlet
-  const outletOrders = orders.filter((o) => o.outletId === currentOutlet.id);
-  const newOrders = outletOrders.filter((o) => o.status === 'Baru');
+  const outletOrders = orders.filter((o) => matchesBranch(o.outletId, currentOutlet.id));
+  const newOrders = outletOrders.filter(
+    (o) => o.status === 'PENDING_VERIFICATION' || o.status === 'Baru'
+  );
   const processingOrders = outletOrders.filter((o) => o.status === 'Diproses');
   const readyOrders = outletOrders.filter((o) => o.status === 'Siap');
-  const completedOrders = outletOrders.filter((o) => o.status === 'Selesai');
+  const completedOrders = outletOrders.filter((o) => isOrderCompleted(o.status));
 
   // Filter incoming dispatches destined for this outlet that are pending delivery or in transit
   const incomingDispatches = dispatchLogs.filter(
-    (log) => log.targetOutletId === currentOutlet.id && log.status !== 'Selesai & Diterima'
+    (log) => matchesBranch(log.targetOutletId, currentOutlet.id) && log.status !== 'Selesai & Diterima'
   );
 
   const completedDispatches = dispatchLogs.filter(
-    (log) => log.targetOutletId === currentOutlet.id && log.status === 'Selesai & Diterima'
+    (log) => matchesBranch(log.targetOutletId, currentOutlet.id) && log.status === 'Selesai & Diterima'
   );
 
-  const filteredOrders = activeTab === 'all'
-    ? outletOrders
-    : outletOrders.filter((o) => o.status === activeTab);
+  const filteredOrders =
+    activeTab === 'all'
+      ? outletOrders
+      : activeTab === 'Baru'
+      ? newOrders
+      : activeTab === 'Selesai'
+      ? completedOrders
+      : outletOrders.filter((o) => o.status === activeTab);
 
-  // Monitor incoming new orders to trigger audio chime & visual popup
+  // Monitor incoming new orders for visual popup
   useEffect(() => {
     if (newOrders.length > lastOrderCount && lastOrderCount >= 0) {
       const latestOrder = newOrders[0];
       if (latestOrder) {
         setActiveAlertOrder(latestOrder);
-        if (isAudioEnabled) {
-          playOrderNotificationSound();
-        }
       }
     }
     setLastOrderCount(newOrders.length);
-  }, [newOrders.length, isAudioEnabled]);
-
-  const handleTestChime = () => {
-    playOrderNotificationSound();
-  };
+  }, [newOrders.length]);
 
   const handleConfirmStockReceipt = (log: StockDispatchLog) => {
     if (onUpdateCourierStatus) {
       onUpdateCourierStatus(log.id, 'Selesai & Diterima');
-      playOrderNotificationSound();
       setReceiptSuccessMsg(
         `Pasokan +${log.quantity} box ${log.productName} via ${log.courierName} BERHASIL DITERIMA! Stok ${currentOutlet.name} telah bertambah.`
       );
@@ -86,7 +90,7 @@ export function OutletTerminal({
     }
   };
 
-  const outletStocks = inventoryState[currentOutlet.id] || {};
+  const outletStocks = inventoryState[normalizeBranchId(currentOutlet.id)] || {};
 
   return (
     <div className="pb-28 max-w-5xl mx-auto px-4 sm:px-6 pt-4 animate-in fade-in duration-300">
@@ -107,31 +111,6 @@ export function OutletTerminal({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Audio Toggle Button */}
-            <button
-              onClick={() => setIsAudioEnabled(!isAudioEnabled)}
-              className={`py-2 px-3.5 rounded-xl font-headline text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
-                isAudioEnabled
-                  ? 'bg-emerald-500 text-white shadow-md'
-                  : 'bg-white/10 text-gray-300 hover:bg-white/20'
-              }`}
-            >
-              <span className="material-symbols-outlined text-base">
-                {isAudioEnabled ? 'notifications_active' : 'notifications_off'}
-              </span>
-              <span>Bel Notifikasi: {isAudioEnabled ? 'AKTIF' : 'MATI'}</span>
-            </button>
-
-            {/* Test Chime Button */}
-            <button
-              onClick={handleTestChime}
-              title="Uji coba suara bel notifikasi"
-              className="py-2 px-3 bg-white/10 hover:bg-white/20 text-[#FFC700] rounded-xl font-headline text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-base">volume_up</span>
-              <span>Tes Bel</span>
-            </button>
-
             {/* Switch Outlet Button */}
             <button
               onClick={onChangeOutletLogin}
@@ -335,7 +314,7 @@ export function OutletTerminal({
                         : 'bg-purple-100 text-purple-800'
                     }`}
                   >
-                    {order.deliveryMode === 'delivery' ? '🛵 ANTAR KURIR' : '🛍️ AMBIL SENDIRI'}
+                    {order.deliveryMode === 'delivery' ? '🛵 ANTAR DENGAN OJOL' : '🛍️ AMBIL SENDIRI'}
                   </span>
                   <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800">
                     💳 {order.paymentMethod}
@@ -396,7 +375,7 @@ export function OutletTerminal({
                 </a>
 
                 <div className="flex items-center gap-2">
-                  {order.status === 'Baru' && (
+                  {(isOrderPendingVerification(order.status) && order.status !== 'Diproses' && order.status !== 'Siap') && (
                     <button
                       onClick={() => onUpdateOrderStatus(order.id, 'Diproses')}
                       className="py-2 px-4 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-headline font-bold text-xs shadow-sm cursor-pointer transition-all active:scale-95"
@@ -500,7 +479,7 @@ export function OutletTerminal({
               <div className="flex justify-between font-bold">
                 <span>Metode:</span>
                 <span className="uppercase">
-                  {activeAlertOrder.deliveryMode === 'delivery' ? 'Antar Kurir' : 'Ambil di Outlet'}
+                  {activeAlertOrder.deliveryMode === 'delivery' ? 'Antar dengan Ojol' : 'Ambil di Outlet'}
                 </span>
               </div>
               <div className="flex justify-between font-bold">

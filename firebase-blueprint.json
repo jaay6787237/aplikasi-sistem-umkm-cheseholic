@@ -10,14 +10,29 @@
           "description": "ID pesanan berawalan CH-",
           "maxLength": 64
         },
+        "orderCode": {
+          "type": "string",
+          "description": "Kode unik pesanan cabang (misal: CH-KDT-8921)",
+          "maxLength": 64
+        },
         "createdAt": {
           "type": "string",
-          "description": "Waktu pembuatan pesanan",
+          "description": "Label waktu pembuatan pesanan",
+          "maxLength": 64
+        },
+        "createdAtIso": {
+          "type": "string",
+          "description": "Timestamp ISO pembuatan pesanan",
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp ISO pembaruan pesanan",
           "maxLength": 64
         },
         "outletId": {
           "type": "string",
-          "description": "ID outlet cabang tujuan (misal: kedaton, pahoman, sukarame, korpri, navara)",
+          "description": "ID outlet cabang tujuan (kedaton, pahoman, uin-sukarame, korpri, navara)",
           "maxLength": 64
         },
         "outletName": {
@@ -53,12 +68,12 @@
         "paymentMethod": {
           "type": "string",
           "description": "Metode pembayaran",
-          "enum": ["QRIS", "BCA", "TUNAI"]
+          "enum": ["QRIS", "Transfer BCA", "Transfer Mandiri", "Tunai", "Tunai di Outlet"]
         },
         "paymentStatus": {
           "type": "string",
           "description": "Status pelunasan",
-          "enum": ["Lunas", "Menunggu Verifikasi"]
+          "enum": ["Lunas", "Menunggu Verifikasi", "Bayar di Tempat"]
         },
         "totalQty": {
           "type": "number",
@@ -71,11 +86,31 @@
         "status": {
           "type": "string",
           "description": "Status pemrosesan pesanan",
-          "enum": ["Baru", "Diproses", "Siap", "Selesai", "Batal"]
+          "enum": [
+            "PENDING_VERIFICATION",
+            "COMPLETED",
+            "CANCELLED",
+            "Baru",
+            "Diproses",
+            "Siap",
+            "Selesai",
+            "Dibatalkan",
+            "Batal"
+          ]
         },
         "readByOutlet": {
           "type": "boolean",
           "description": "Penanda apakah staf outlet telah membaca pesanan"
+        },
+        "verifiedByName": {
+          "type": "string",
+          "description": "Nama pegawai yang memverifikasi pesanan",
+          "maxLength": 120
+        },
+        "verifiedAt": {
+          "type": "string",
+          "description": "Timestamp ISO verifikasi pesanan",
+          "maxLength": 64
         }
       },
       "required": ["id", "outletId", "customerName", "deliveryMode", "totalQty", "totalPrice", "status"]
@@ -90,13 +125,17 @@
           "description": "ID cabang outlet",
           "maxLength": 64
         },
+        "stocks": {
+          "type": "object",
+          "description": "Peta stok per ID varian cheesecake"
+        },
         "updatedAt": {
           "type": "string",
           "description": "Waktu pembaruan stok",
           "maxLength": 64
         }
       },
-      "required": ["outletId"]
+      "required": ["outletId", "stocks"]
     },
     "DispatchLog": {
       "title": "DispatchLog",
@@ -108,29 +147,39 @@
           "description": "ID unik log dispatch",
           "maxLength": 64
         },
-        "outletId": {
+        "timestamp": {
+          "type": "string",
+          "description": "Waktu keberangkatan",
+          "maxLength": 64
+        },
+        "fromOutletOrKitchen": {
+          "type": "string",
+          "description": "Asal dapur produksi pengirim",
+          "maxLength": 120
+        },
+        "targetOutletId": {
           "type": "string",
           "description": "ID cabang tujuan",
           "maxLength": 64
         },
-        "productId": {
+        "targetOutletName": {
           "type": "string",
-          "description": "ID varian cheesecake yang dikirim",
-          "maxLength": 64
+          "description": "Nama cabang tujuan",
+          "maxLength": 120
+        },
+        "productName": {
+          "type": "string",
+          "description": "Nama varian cheesecake yang dikirim",
+          "maxLength": 120
         },
         "quantity": {
           "type": "number",
           "description": "Jumlah box yang dikirimkan"
         },
-        "courierType": {
-          "type": "string",
-          "description": "Jenis kurir pengantar",
-          "enum": ["internal", "external"]
-        },
         "courierName": {
           "type": "string",
-          "description": "Nama pengantar",
-          "maxLength": 100
+          "description": "Nama driver pengantar",
+          "maxLength": 120
         },
         "courierPhone": {
           "type": "string",
@@ -142,13 +191,18 @@
           "description": "Status pengiriman kurir",
           "enum": ["Disiapkan", "Dalam Perjalanan", "Tiba di Outlet", "Selesai & Diterima"]
         },
-        "timestamp": {
+        "notes": {
           "type": "string",
-          "description": "Waktu keberangkatan",
+          "description": "Catatan pengiriman dapur",
+          "maxLength": 300
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp ISO pembaruan pengiriman",
           "maxLength": 64
         }
       },
-      "required": ["id", "outletId", "productId", "quantity", "courierType", "status"]
+      "required": ["id", "targetOutletId", "productName", "quantity", "status"]
     }
   },
   "firestore": {

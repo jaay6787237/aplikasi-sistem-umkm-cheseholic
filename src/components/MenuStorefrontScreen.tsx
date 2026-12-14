@@ -91,7 +91,7 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
         <div
           aria-hidden="true"
           className="parallax-layer pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-white/15 blur-xs"
-          style={{ transform: 'translate3d(0, var(--parallax-medium, 0px), 0)' }}
+          style={{ transform: 'translate3d(0, var(--parallax-med, 0px), 0)' }}
         />
         <div
           aria-hidden="true"
@@ -238,7 +238,7 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
 
               <div
                 className="parallax-layer hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#311309] text-[#FFCC00] text-xs font-headline font-bold shadow-lg absolute -bottom-4 -left-4 pointer-events-none"
-                style={{ transform: 'translate3d(0, calc(var(--parallax-medium, 0px) * -0.35), 0)' }}
+                style={{ transform: 'translate3d(0, calc(var(--parallax-med, 0px) * -0.35), 0)' }}
               >
                 <span className="material-symbols-outlined text-sm">bakery_dining</span>
                 <span>Krim Keju Segar Tiap Hari</span>
