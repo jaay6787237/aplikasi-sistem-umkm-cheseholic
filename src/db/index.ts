@@ -1,6 +1,7 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
-import { Pool } from 'pg';
+import { Pool, type PoolConfig } from 'pg';
 import * as schema from './schema.ts';
+import { isExpectedIdlePoolError } from './poolError.ts';
 
 declare global {
   var _postgresPool: Pool | undefined;
@@ -8,29 +9,51 @@ declare global {
 
 export function isPostgresConfigured(): boolean {
   return Boolean(
-    process.env.SQL_HOST &&
-      process.env.SQL_USER &&
-      process.env.SQL_DB_NAME
+    process.env.DATABASE_URL ||
+      (process.env.SQL_HOST &&
+        process.env.SQL_USER &&
+        process.env.SQL_DB_NAME)
   );
 }
 
 export const createPool = () => {
   if (!global._postgresPool) {
+    const databaseUrl = process.env.DATABASE_URL;
     const sqlHost = process.env.SQL_HOST;
     const isTcpHost = Boolean(sqlHost && !sqlHost.startsWith('/'));
 
-    global._postgresPool = new Pool({
-      host: sqlHost,
-      user: process.env.SQL_USER,
-      password: process.env.SQL_PASSWORD,
-      database: process.env.SQL_DB_NAME,
-      max: 10,
-      connectionTimeoutMillis: 15000,
-      ssl: isTcpHost ? { rejectUnauthorized: false } : false,
-    });
+    const config: PoolConfig = databaseUrl
+      ? {
+          connectionString: databaseUrl,
+          max: 10,
+          idleTimeoutMillis: 15000,
+          connectionTimeoutMillis: 15000,
+          keepAlive: true,
+          keepAliveInitialDelayMillis: 10000,
+          allowExitOnIdle: true,
+          ssl: { rejectUnauthorized: false },
+        }
+      : {
+          host: sqlHost,
+          user: process.env.SQL_USER,
+          password: process.env.SQL_PASSWORD,
+          database: process.env.SQL_DB_NAME,
+          max: 10,
+          idleTimeoutMillis: 15000,
+          connectionTimeoutMillis: 15000,
+          keepAlive: true,
+          keepAliveInitialDelayMillis: 10000,
+          allowExitOnIdle: true,
+          ssl: isTcpHost ? { rejectUnauthorized: false } : false,
+        };
+
+    global._postgresPool = new Pool(config);
 
     global._postgresPool.on('error', (err) => {
-      console.error('Unexpected error on idle SQL pool client:', err);
+      if (isExpectedIdlePoolError(err)) {
+        return;
+      }
+      console.error('Unexpected SQL pool error:', err);
     });
   }
   return global._postgresPool;
@@ -39,3 +62,12 @@ export const createPool = () => {
 const pool = createPool();
 
 export const db = drizzle(pool, { schema });
+
+export async function closePool(): Promise<void> {
+  if (global._postgresPool) {
+    const active = global._postgresPool;
+    global._postgresPool = undefined;
+    await active.end().catch(() => {});
+  }
+}
+

@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Analisis dan Perancangan Sistem Informasi Pengelolaan pada UMKM Cheeseholic</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 26mm 24mm 24mm 30mm;
+      @bottom-center {
+        content: counter(page);
+        font-family: "Times New Roman", "Liberation Serif", Georgia, serif;
+        font-size: 10.5pt;
+        color: #1a1a1a;
+      }
+    }
+
+    @page :first {
+      margin: 24mm 24mm 24mm 24mm;
+      @bottom-center {
+        content: none;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Times New Roman", "Liberation Serif", Georgia, serif;
+      font-size: 12pt;
+      line-height: 1.55;
+      color: #111111;
+      background: #ffffff;
+    }
+
+    .page-break {
+      page-break-before: always;
+      break-before: page;
+    }
+
+    .avoid-break {
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    /* Cover Page */
+    .cover {
+      height: 244mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: center;
+      padding: 6mm 4mm 4mm 4mm;
+    }
+
+    .cover p {
+      text-align: center;
+      text-indent: 0;
+    }
+
+    .cover-title {
+      font-size: 14pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      line-height: 1.5;
+      letter-spacing: 0.2px;
+      margin: 0 0 14pt 0;
+    }
+
+    .cover-sub {
+      font-size: 12pt;
+      margin: 0 0 10pt 0;
+    }
+
+    .cover-lecturer {
+      font-size: 12pt;
+      font-weight: bold;
+      margin: 0;
+    }
+
+    .cover-logo-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 10mm auto;
+    }
+
+    #uinLogoCanvas {
+      width: 68mm;
+      height: auto;
+      display: block;
+    }
+
+    .cover-authors-wrap {
+      margin: 4mm auto 0 auto;
+    }
+
+    .cover-authors-heading {
+      font-size: 12pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      margin-bottom: 12pt;
+    }
+
+    .authors-table {
+      margin: 0 auto;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 12pt;
+    }
+
+    .authors-table td {
+      padding: 4pt 14pt;
+      vertical-align: top;
+    }
+
+    .cover-footer {
+      font-size: 12.5pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      line-height: 1.65;
+    }
+
+    /* Headings & Text */
+    h1.front-title,
+    h1.chapter-title {
+      font-size: 13.5pt;
+      font-weight: bold;
+      text-align: center;
+      text-transform: uppercase;
+      line-height: 1.45;
+      margin: 0 0 18pt 0;
+    }
+
+    h2.section-title {
+      font-size: 12pt;
+      font-weight: bold;
+      margin: 16pt 0 8pt 0;
+      text-align: left;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+
+    h3.subsection-title {
+      font-size: 12pt;
+      font-weight: bold;
+      margin: 12pt 0 6pt 0;
+      text-align: left;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+
+    p {
+      margin: 0 0 10pt 0;
+      text-align: justify;
+    }
+
+    p.indent {
+      text-indent: 12mm;
+    }
+
+    ol, ul {
+      margin: 4pt 0 10pt 0;
+      padding-left: 18pt;
+      text-align: justify;
+    }
+
+    li {
+      margin-bottom: 4pt;
+    }
+
+    .signature-block {
+      margin-top: 24pt;
+      text-align: right;
+      font-size: 12pt;
+    }
+
+    /* TOC & Lists */
+    .toc-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5pt;
+      line-height: 1.5;
+    }
+
+    .toc-table td {
+      padding: 2.5pt 0;
+      vertical-align: bottom;
+    }
+
+    .toc-table tr.toc-chapter td {
+      font-weight: bold;
+      padding-top: 7pt;
+    }
+
+    .toc-table tr.toc-sub td:first-child {
+      padding-left: 14pt;
+    }
+
+    .toc-table tr.toc-subsub td:first-child {
+      padding-left: 28pt;
+    }
+
+    .toc-pg {
+      text-align: right;
+      width: 28pt;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Academic Data Tables */
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8pt 0 14pt 0;
+      font-size: 10pt;
+      line-height: 1.4;
+    }
+
+    table.data-table th,
+    table.data-table td {
+      border: 1px solid #333333;
+      padding: 5pt 7pt;
+      vertical-align: top;
+      text-align: left;
+    }
+
+    table.data-table th {
+      background-color: #f2f4f7;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .table-caption {
+      font-size: 10.5pt;
+      font-weight: bold;
+      text-align: center;
+      margin: 10pt 0 5pt 0;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+
+    /* Diagrams */
+    .figure-box {
+      margin: 10pt 0 14pt 0;
+      text-align: center;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .figure-box svg {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .figure-caption {
+      font-size: 10.5pt;
+      font-weight: bold;
+      text-align: center;
+      margin-top: 6pt;
+    }
+
+    /* Footnotes */
+    .footnote-block {
+      margin-top: 14pt;
+      padding-top: 6pt;
+      border-top: 0.75pt solid #222222;
+      width: 100%;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      text-align: justify;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .footnote-rule {
+      width: 38%;
+      border-top: 0.75pt solid #222222;
+      margin: 16pt 0 6pt 0;
+    }
+
+    .footnote-list {
+      font-size: 9.5pt;
+      line-height: 1.38;
+      text-align: justify;
+    }
+
+    .footnote-list p {
+      margin: 0 0 3pt 0;
+      text-indent: 0;
+    }
+
+    sup {
+      font-size: 7.5pt;
+      line-height: 0;
+    }
+
+    /* Bibliography */
+    .bib-item {
+      padding-left: 12mm;
+      text-indent: -12mm;
+      margin-bottom: 8pt;
+      text-align: justify;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== HALAMAN 1: COVER ==================== -->
+  <section class="cover" data-toc-ignore="true">
+    <div>
+      <p class="cover-title">
+        ANALISIS DAN PERANCANGAN SISTEM INFORMASI PENGELOLAAN PADA<br />
+        UMKM CHEESEHOLIC
+      </p>
+      <p class="cover-sub">Disusun untuk Memenuhi Tugas Mata Kuliah Analisis dan Perancangan Sistem Informasi</p>
+      <p class="cover-lecturer">Dosen Pengampu: ..................................................</p>
+    </div>
+
+    <div class="cover-logo-wrap">
+      <canvas id="uinLogoCanvas" width="728" height="491" aria-label="Logo UIN Raden Intan Lampung"></canvas>
+    </div>
+
+    <div class="cover-authors-wrap">
+      <div class="cover-authors-heading">DISUSUN OLEH KELOMPOK 1</div>
+      <table class="authors-table">
+        <tr>
+          <td>Anna Alhaqiqi</td>
+          <td>2571020004</td>
+        </tr>
+        <tr>
+          <td>Sohib Maulana Jaya</td>
+          <td>2571020027</td>
+        </tr>
+        <tr>
+          <td>Hengki Racheli Pratama</td>
+          <td>2571020065</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="cover-footer">
+      PROGRAM STUDI SISTEM INFORMASI<br />
+      FAKULTAS SAINS DAN TEKNOLOGI<br />
+      UNIVERSITAS ISLAM NEGERI RADEN INTAN LAMPUNG<br />
+      TAHUN 2026/1447 H
+    </div>
+  </section>
+
+  <!-- ==================== KATA PENGANTAR ==================== -->
+  <section class="page-break">
+    <h1 class="front-title" id="sec-kata-pengantar" data-toc="KATA PENGANTAR" data-level="chapter">KATA PENGANTAR</h1>
+
+    <p class="indent">
+      Puji syukur kami panjatkan ke hadirat Allah SWT atas segala rahmat, karunia, dan hidayah-Nya sehingga kami dapat menyelesaikan laporan yang berjudul <strong>“Analisis dan Perancangan Sistem Informasi Pengelolaan pada UMKM Cheeseholic”</strong> dengan baik. Laporan ini disusun untuk memenuhi tugas perkuliahan pada Program Studi Sistem Informasi, Fakultas Sains dan Teknologi, Universitas Islam Negeri Raden Intan Lampung.
+    </p>
+    <p class="indent">
+      Laporan ini membahas mengenai analisis proses pengelolaan usaha pada UMKM Cheeseholic serta perancangan sistem informasi terintegrasi multi-cabang yang dirancang untuk meningkatkan efektivitas dan akurasi kegiatan operasional usaha. Pembahasan dalam laporan ini meliputi gambaran umum usaha di lima cabang Kota Bandar Lampung, proses bisnis yang berjalan, identifikasi permasalahan operasional, analisis kebutuhan fungsional dan hak akses peran, serta pemodelan sistem menggunakan <em>Use Case Diagram</em> dan <em>Activity Diagram</em> yang selaras dengan implementasi sistem.
+    </p>
+    <p class="indent">
+      Dalam penyusunan laporan ini, kami mengucapkan terima kasih kepada dosen pengampu yang telah memberikan arahan dan bimbingan, serta kepada pihak UMKM Cheeseholic yang telah bersedia memberikan informasi operasional sehingga laporan ini dapat tersusun secara utuh dan terstruktur.
+    </p>
+    <p class="indent">
+      Kami menyadari bahwa laporan ini masih memiliki ruang untuk penyempurnaan. Oleh karena itu, kami mengharapkan kritik dan saran yang membangun agar penyusunan analisis dan perancangan sistem informasi pada masa mendatang dapat menjadi lebih baik lagi. Akhir kata, semoga laporan ini memberikan manfaat bagi pembaca dan menjadi referensi pembelajaran dalam mendukung digitalisasi UMKM kuliner.
+    </p>
+
+    <div class="signature-block">
+      Bandar Lampung, Desember 2026<br /><br />
+      <strong>Kelompok 1</strong>
+    </div>
+  </section>
+
+  <!-- ==================== DAFTAR ISI & DAFTAR GAMBAR ==================== -->
+  <section class="page-break">
+    <h1 class="front-title" id="sec-daftar-isi" data-toc="DAFTAR ISI" data-level="chapter">DAFTAR ISI</h1>
+    <table class="toc-table" id="tocContainer">
+      <tbody>
+        <!-- Populated automatically in pass 2 -->
+      </tbody>
+    </table>
+
+    <h2 class="section-title" style="margin-top: 22pt;">DAFTAR GAMBAR DAN TABEL</h2>
+    <table class="toc-table" id="tofContainer">
+      <tbody>
+        <!-- Populated automatically in pass 2 -->
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ==================== BAB I: PENDAHULUAN ==================== -->
+  <section class="page-break">
+    <h1 class="chapter-title" id="sec-bab1" data-toc="BAB I PENDAHULUAN" data-level="chapter">
+      BAB I<br />PENDAHULUAN
+    </h1>
+
+    <h2 class="section-title" id="sec-1-1" data-toc="1.1 Latar Belakang" data-level="sub">1.1 Latar Belakang</h2>
+    <p class="indent">
+      Perkembangan teknologi informasi memberikan pengaruh besar terhadap kegiatan operasional suatu usaha, termasuk Usaha Mikro, Kecil, dan Menengah (UMKM). Pemanfaatan sistem informasi dapat membantu pelaku usaha dalam mengelola data, meningkatkan efisiensi, serta mendukung pengambilan keputusan. Menurut Rahayu dan Veri (2025), penerapan sistem informasi manajemen berbasis digital dapat membantu UMKM mengelola informasi secara lebih terstruktur dan meningkatkan daya saing usaha.<sup>1</sup>
+    </p>
+    <p class="indent">
+      Dalam kegiatan usaha kuliner modern, pengelolaan etalase produk, pemesanan pelanggan, transaksi penjualan, distribusi pasokan dari dapur produksi ke gerai cabang, dan pengendalian persediaan perlu berjalan sinkron agar aktivitas operasional tidak terhambat. Penelitian Putra, Destropani, dan Oktaviyani (2022) menjelaskan bahwa penerapan sistem informasi manajemen pada UMKM sektor kuliner dapat mengoptimalkan pencatatan transaksi, pengelolaan persediaan, serta mengurangi kesalahan dalam pencatatan manual.<sup>2</sup>
+    </p>
+    <p class="indent">
+      Cheeseholic merupakan salah satu UMKM kuliner spesialis <em>cheesecake box</em> di Kota Bandar Lampung yang kini mengoperasikan lima gerai cabang aktif—yaitu Outlet Kedaton, Outlet Pahoman, Outlet UIN Sukarame, Outlet Korpri, dan Outlet Navara Foodpark—yang dipasok setiap hari dari satu Dapur Pusat dengan 12 varian rasa pilihan seharga Rp 25.000 per kotak. Sebelum adanya sistem terpadu, pencatatan pesanan pelanggan melalui pesan instan terpisah dan pemantauan stok antar cabang yang masih manual sering memicu ketidaksesuaian stok, kebingungan pelanggan dalam memilih cabang terdekat, serta keterlambatan rekapitulasi penjualan bulanan.
+    </p>
+    <p class="indent">
+      Berdasarkan kondisi tersebut, laporan ini membahas analisis dan perancangan sistem informasi pengelolaan multi-cabang pada UMKM Cheeseholic. Sistem yang dirancang memadukan pemesanan daring pelanggan langsung di situs web, rekomendasi cabang terdekat berbasis domisili, konsol operasional masing-masing cabang, manajemen produksi dapur pusat (<em>Kitchen Display System</em> dan pengiriman driver daring), serta pemantauan dan pelaporan terpusat bagi manajemen.
+    </p>
+
+    <h2 class="section-title" id="sec-1-2" data-toc="1.2 Rumusan Masalah" data-level="sub">1.2 Rumusan Masalah</h2>
+    <ol>
+      <li>Bagaimana proses bisnis dan operasional pengelolaan usaha multi-cabang yang sedang berjalan pada UMKM Cheeseholic?</li>
+      <li>Apa saja kendala yang dihadapi dalam koordinasi pesanan, stok cabang, dan distribusi produksi antara Dapur Pusat dan lima gerai outlet Cheeseholic?</li>
+      <li>Bagaimana merancang arsitektur sistem informasi serta pembagian hak akses peran (<em>role-based access control</em>) yang sesuai dengan struktur operasional Cheeseholic?</li>
+      <li>Apa saja kebutuhan fungsional dan non-fungsional yang diperlukan untuk mendukung transaksi pelanggan, konsol cabang, dapur produksi, dan pelaporan pusat?</li>
+      <li>Bagaimana pemodelan hubungan aktor dan alur kerja sistem menggunakan <em>Use Case Diagram</em> dan <em>Activity Diagram</em> secara konsisten dan terstandar?</li>
+      <li>Bagaimana sistem informasi yang dirancang mampu meningkatkan akurasi persediaan serta efektivitas pengelolaan usaha Cheeseholic?</li>
+    </ol>
+
+    <h2 class="section-title" id="sec-1-3" data-toc="1.3 Tujuan" data-level="sub">1.3 Tujuan</h2>
+    <ol>
+      <li>Mengetahui alur proses pengelolaan usaha multi-cabang yang berjalan pada UMKM Cheeseholic di Bandar Lampung.</li>
+      <li>Mengidentifikasi permasalahan operasional terkait pemesanan pelanggan, pemantauan stok antar cabang, dan pengiriman pasokan dari dapur pusat.</li>
+      <li>Merumuskan kebutuhan sistem serta pembagian hak akses antara Pelanggan, Staf Outlet Cabang, Staf Dapur Pusat, dan Admin Pusat.</li>
+      <li>Merancang sistem informasi pengelolaan Cheeseholic berbasis web yang terintegrasi secara <em>real-time</em>.</li>
+      <li>Menggambarkan interaksi seluruh aktor dengan fitur sistem menggunakan <em>Use Case Diagram</em> sesuai standar UML.</li>
+      <li>Menggambarkan alur kerja utama sistem—meliputi proses autentikasi, pemesanan &amp; pembayaran, produksi &amp; pengelolaan stok, serta pemantauan laporan pusat—melalui <em>Activity Diagram</em>.</li>
+      <li>Menghasilkan dokumentasi perancangan sistem yang akurat sebagai acuan pengembangan dan evaluasi sistem informasi Cheeseholic.</li>
+    </ol>
+
+    <div class="footnote-rule"></div>
+    <div class="footnote-list">
+      <p><sup>1</sup> Witri Rahayu dan Jhon Veri, “Penerapan Sistem Informasi Manajemen Berbasis Digital dalam UMKM: Sebuah Kajian Literatur,” <em>Journal of Human and Education (JAHE)</em>, Vol. 5, No. 2 (2025), hlm. 267–272.</p>
+      <p><sup>2</sup> Arie Setya Putra, Destropani, dan Eka Oktaviyani, “Peningkatan Efisiensi Operasional Melalui Implementasi Sistem Informasi Manajemen pada UMKM Sektor Kuliner di Bandar Lampung,” <em>Jurnal Multimedia dan Android (JMA)</em>, Vol. 3, No. 2 (2022).</p>
+    </div>
+  </section>
+
+  <!-- ==================== BAB II: PEMBAHASAN ==================== -->
+  <section class="page-break">
+    <h1 class="chapter-title" id="sec-bab2" data-toc="BAB II PEMBAHASAN" data-level="chapter">
+      BAB II<br />PEMBAHASAN
+    </h1>
+
+    <h2 class="section-title" id="sec-2-1" data-toc="2.1 Pengertian Sistem Informasi" data-level="sub">2.1 Pengertian Sistem Informasi</h2>
+    <p class="indent">
+      Sistem informasi merupakan suatu kesatuan yang terdiri dari berbagai komponen yang saling berhubungan untuk mengumpulkan, mengolah, menyimpan, dan menghasilkan informasi yang berguna bagi suatu organisasi atau perusahaan. Sistem informasi berperan penting dalam membantu kegiatan operasional karena data yang sebelumnya belum terolah dapat diubah menjadi informasi yang lebih terstruktur dan mudah dipahami. Menurut Musvina dkk. (2022), sistem informasi memiliki beberapa komponen utama, yaitu <em>input</em> (masukan), model atau proses, <em>output</em> (keluaran), teknologi, basis data, dan pengendalian. Seluruh komponen tersebut saling berkaitan dan bekerja sama agar proses pengolahan data dapat berjalan dengan baik serta menghasilkan informasi sesuai kebutuhan pengguna.<sup>3</sup>
+    </p>
+    <p class="indent">
+      Dalam penerapannya, sistem informasi tidak hanya digunakan untuk menyimpan data, tetapi juga mempercepat pekerjaan, meningkatkan ketepatan informasi, mengurangi kesalahan pencatatan, dan mendukung pengambilan keputusan. Hal ini sejalan dengan penelitian Putra, Destropani, dan Oktaviyani (2022) mengenai penerapan sistem informasi manajemen pada UMKM sektor kuliner di Bandar Lampung, yang menunjukkan bahwa digitalisasi mampu mengoptimalkan pengelolaan persediaan, pencatatan transaksi, serta analisis data penjualan secara akurat.<sup>4</sup>
+    </p>
+
+    <h2 class="section-title" id="sec-2-2" data-toc="2.2 Pengertian Sistem Pengelolaan Usaha" data-level="sub">2.2 Pengertian Sistem Pengelolaan Usaha</h2>
+    <p class="indent">
+      Sistem pengelolaan usaha merupakan proses mengatur dan mengarahkan seluruh sumber daya usaha—meliputi sumber daya manusia, keuangan, bahan baku, produksi, dan informasi—untuk mencapai tujuan organisasi secara efektif dan efisien. Menurut Rosti Setiawati (2020), manajemen usaha kecil merupakan proses pengelolaan sumber daya usaha untuk mencapai sasaran organisasi agar kegiatan operasional berjalan terarah dan teratur.<sup>5</sup>
+    </p>
+    <p class="indent">
+      Dalam pelaksanaannya, pengelolaan usaha memiliki empat fungsi utama yang dikenal sebagai POAC (<em>Planning, Organizing, Actuating, Controlling</em>): (1) <em>Planning</em>, merencanakan target produksi harian, kebutuhan bahan baku, dan distribusi stok ke cabang; (2) <em>Organizing</em>, membagi tanggung jawab antar staf outlet cabang, tim dapur pusat, dan manajemen pusat; (3) <em>Actuating</em>, menjalankan layanan pemesanan, produksi <em>Kitchen Display System</em>, dan pengiriman pasokan; serta (4) <em>Controlling</em>, memantau stok kritis lintas cabang dan mengevaluasi laporan pendapatan bulanan.
+    </p>
+
+    <h2 class="section-title" id="sec-2-3" data-toc="2.3 Pengertian UMKM" data-level="sub">2.3 Pengertian UMKM</h2>
+    <p class="indent">
+      UMKM merupakan singkatan dari Usaha Mikro, Kecil, dan Menengah, yaitu kegiatan usaha produktif yang dijalankan oleh perorangan maupun badan usaha dengan skala tertentu dan berperan besar dalam membuka lapangan pekerjaan serta menggerakkan ekonomi daerah. Menurut Pratama dkk. (2023), pemanfaatan teknologi informasi membantu pelaku UMKM mengembangkan bisnis melalui pencatatan penjualan digital, pemantauan persediaan, dan perluasan kanal pemesanan pelanggan sehingga daya saing usaha meningkat signifikan.<sup>6</sup>
+    </p>
+
+    <h2 class="section-title" id="sec-2-4" data-toc="2.4 Analisis Sistem Berjalan, Permasalahan, dan Kebutuhan Sistem" data-level="sub">2.4 Analisis Sistem Berjalan, Permasalahan, dan Kebutuhan Sistem</h2>
+    <p class="indent">
+      Berdasarkan observasi operasional pada UMKM Cheeseholic di Bandar Lampung, usaha ini memiliki struktur distribusi terpusat: satu <strong>Dapur Pusat</strong> memproduksi 12 varian <em>cheesecake box</em> (harga seragam Rp 25.000/box) dan mendistribusikan pasokan segar melalui driver daring ke lima gerai cabang. Sebelum sistem dirancang, ditemukan empat permasalahan pokok: (1) pemesanan via pesan instan manual rentan salah catat dan memaksa pelanggan berpindah aplikasi; (2) pelanggan kerap bingung menentukan cabang terdekat dari lokasi domisilinya; (3) keterlambatan informasi stok habis atau menipis antara outlet dan dapur pusat; serta (4) konsolidasi laporan penjualan bulanan dari lima cabang masih memerlukan rekap manual.
+    </p>
+
+    <div class="avoid-break">
+      <div class="table-caption" id="tbl-2-1" data-tof="Tabel 2.1 Daftar Unit Operasional dan Akun Akses UMKM Cheeseholic">Tabel 2.1 Daftar Unit Operasional dan Akun Akses UMKM Cheeseholic</div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width: 18%;">Kode Akun</th>
+            <th style="width: 24%;">Nama Unit / Cabang</th>
+            <th style="width: 16%;">Peran (Role)</th>
+            <th style="width: 42%;">Cakupan Lokasi &amp; Tanggung Jawab</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>outlet.kedaton</code></td>
+            <td>Outlet Kedaton</td>
+            <td>Staf Outlet</td>
+            <td>Jl. ZA. Pagar Alam, Kedaton (08.00–22.00 WIB). Kelola pesanan, stok &amp; terima pasokan Kedaton.</td>
+          </tr>
+          <tr>
+            <td><code>outlet.pahoman</code></td>
+            <td>Outlet Pahoman</td>
+            <td>Staf Outlet</td>
+            <td>Jl. Way Lubuk, Pahoman (11.00–19.00 WIB). Kelola pesanan, stok &amp; terima pasokan Pahoman.</td>
+          </tr>
+          <tr>
+            <td><code>outlet.uin</code></td>
+            <td>Outlet UIN Sukarame</td>
+            <td>Staf Outlet</td>
+            <td>Jl. Endro Suratmin, Sukarame (11.00–19.00 WIB). Kelola pesanan, stok &amp; terima pasokan UIN.</td>
+          </tr>
+          <tr>
+            <td><code>outlet.korpri</code></td>
+            <td>Outlet Korpri</td>
+            <td>Staf Outlet</td>
+            <td>Jl. Ryacudu, Korpri (12.00–20.00 WIB). Kelola pesanan, stok &amp; terima pasokan Korpri.</td>
+          </tr>
+          <tr>
+            <td><code>outlet.navara</code></td>
+            <td>Outlet Navara Foodpark</td>
+            <td>Staf Outlet</td>
+            <td>Navara Citypark, Bandar Lampung (12.00–20.00 WIB). Kelola pesanan, stok &amp; pasokan Navara.</td>
+          </tr>
+          <tr>
+            <td><code>dapur.pusat</code></td>
+            <td>Pusat Produksi (Dapur)</td>
+            <td>Staf Dapur</td>
+            <td>Dapur Utama: KDS antrean produksi, pemotongan BOM bahan baku &amp; kirim batch driver ke cabang.</td>
+          </tr>
+          <tr>
+            <td><code>admin.pusat</code></td>
+            <td>Admin Pusat &amp; Manajemen</td>
+            <td>Admin Pusat</td>
+            <td>Monitoring terpusat seluruh cabang &amp; dapur (<em>hanya-lihat / read-only</em>) serta Laporan Bulanan.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="footnote-rule"></div>
+    <div class="footnote-list">
+      <p><sup>3</sup> Fanesyah Musvina dkk., “Implementasi Metode Rapid Application Development (RAD) dalam Perancangan Sistem Informasi Perpustakaan pada SMPN 22 Padang,” <em>Jurnal Ilmiah Sistem Informasi dan Ilmu Komputer</em>, Vol. 2, No. 2 (2022), hlm. 74–90.</p>
+      <p><sup>4</sup> Arie Setya Putra, Destropani, dan Eka Oktaviyani, <em>op. cit.</em></p>
+      <p><sup>5</sup> Rosti Setiawati, “Bimbingan Teknis Aspek Umum Manajemen Usaha Kecil untuk Pengembangan Usaha Produk UMKM Kota Tasikmalaya,” <em>E-Coops-Day: Jurnal Pengabdian Kepada Masyarakat</em>, Vol. 1, No. 1 (Februari 2020), hlm. 73–78.</p>
+      <p><sup>6</sup> Irfan Pratama, Ozzi Suria, Albert Yakobus Chandra, dan Putri Taqwa Prasetyaningrum, “Pemanfaatan Teknologi Informasi dalam Mendukung Perkembangan UMKM (Nyong Group),” <em>Jurnal Pengabdian Masyarakat Indonesia</em>, Vol. 3, No. 2 (April 2023), hlm. 269–274.</p>
+    </div>
+  </section>
+
+  <!-- ==================== BAB III: METODOLOGI & PERANCANGAN ==================== -->
+  <section class="page-break">
+    <h1 class="chapter-title" id="sec-bab3" data-toc="BAB III METODOLOGI DAN PERANCANGAN SISTEM" data-level="chapter">
+      BAB III<br />METODOLOGI DAN PERANCANGAN SISTEM
+    </h1>
+
+    <h2 class="section-title" id="sec-3-1" data-toc="3.1 Rancangan dan Implementasi Sistem" data-level="sub">3.1 Rancangan dan Implementasi Sistem</h2>
+    <p class="indent">
+      Rancangan sistem informasi pengelolaan pada UMKM Cheeseholic dibangun sebagai aplikasi web terintegrasi berbasis sinkronisasi <em>real-time</em> (API terpusat, basis data relasional PostgreSQL, dan sinkronisasi <em>cloud</em> Firestore) dengan pemisahan hak akses yang ketat antara area publik pelanggan dan portal operasional internal staf. Berbeda dengan sistem toko tunggal konvensional, katalog menu 12 varian <em>cheesecake box</em> (harga tetap Rp 25.000/box) bersifat terstandar secara nasional/pusat, sementara pengelolaan dinamis berfokus pada stok per varian di setiap cabang, antrean pesanan per outlet, produksi dapur pusat, dan pelaporan manajemen.
+    </p>
+    <p>Adapun modul utama yang dirancang dan diimplementasikan dalam sistem informasi Cheeseholic meliputi:</p>
+    <ol>
+      <li><strong>Etalase Menu &amp; Pencarian Cabang Terdekat (Publik):</strong> Menampilkan 12 varian rasa lengkap dengan pencarian dan filter kategori, dilengkapi fitur <em>Pesan Cepat</em> berbasis pemilihan wilayah domisili atau deteksi koordinat GPS untuk merekomendasikan cabang terdekat secara otomatis.</li>
+      <li><strong>Keranjang &amp; Checkout Multi-Cabang:</strong> Pelanggan memilih cabang tujuan, metode layanan (<em>Ambil di Outlet</em> atau <em>Antar Kurir Cabang</em>), dan metode pembayaran (<em>QRIS Instan, Transfer Bank BCA/Mandiri, atau Bayar Tunai di Outlet</em>). Saat pesanan dikirim, stok cabang otomatis berkurang secara atomik.</li>
+      <li><strong>Autentikasi Staf Multi-Unit (Login Terenkripsi):</strong> Gerbang masuk terpisah bagi 5 akun outlet cabang, 1 akun dapur pusat, dan 1 akun admin pusat menggunakan verifikasi kata sandi <em>scrypt</em> serta token sesi berbatas peran.</li>
+      <li><strong>Konsol Operasional Cabang:</strong> Mengelola antrean pesanan cabang (<code>Baru → Diproses → Siap → Selesai</code>), memperbarui jumlah stok fisik varian lokal, mencetak daftar kebutuhan restok, serta mengonfirmasi penerimaan barang kiriman dapur (<code>Selesai &amp; Diterima</code>).</li>
+      <li><strong>Dapur Pusat &amp; Pengiriman Driver Daring:</strong> Menyediakan papan <em>Kitchen Display System</em> (KDS Kanban: <em>To Do, Cooking, Done</em>) dengan pemotongan bahan baku otomatis berbasis <em>Bill of Materials</em> (BOM) dan pencatatan pengiriman batch stok ke lima outlet.</li>
+      <li><strong>Monitoring Terpusat &amp; Laporan Bulanan Pusat:</strong> Modul khusus Admin Pusat dalam mode <em>read-only</em> untuk mengawasi matriks stok seluruh cabang, status pengiriman aktif, serta menghasilkan dan mencetak Laporan Bulanan Pusat (omzet bersih, total box terjual, kontribusi per cabang, dan peringkat varian terlaris).</li>
+    </ol>
+
+    <h2 class="section-title" id="sec-3-2" data-toc="3.2 Hasil Use Case Diagram" data-level="sub">3.2 Hasil Use Case Diagram</h2>
+    <p class="indent">
+      <em>Use Case Diagram</em> digunakan untuk memodelkan interaksi antara aktor eksternal dan fungsi-fungsi utama di dalam sistem. Sesuai arsitektur aktual Cheeseholic, terdapat <strong>empat aktor</strong> dengan pembagian wewenang yang tegas, yaitu <strong>Pelanggan</strong>, <strong>Staf Outlet Cabang</strong>, <strong>Staf Dapur Pusat</strong>, dan <strong>Admin Pusat (Manajemen)</strong>. Setiap <em>use case</em> bersama (seperti <em>Login Staf</em>) dimodelkan sebagai satu kesatuan tunggal agar memenuhi kaidah standar UML.
+    </p>
+
+    <h3 class="subsection-title" id="sec-3-2-1" data-toc="3.2.1 Aktor Pelanggan" data-level="subsub">3.2.1 Aktor Pelanggan</h3>
+    <p class="indent">
+      Pelanggan merupakan pihak pembeli yang mengakses etalase publik Cheeseholic tanpa memerlukan akun login. Aktivitas pelanggan meliputi: (1) melihat daftar 12 varian produk dan informasi 5 lokasi cabang; (2) memilih wilayah domisili atau deteksi GPS untuk rekomendasi cabang terdekat; (3) memilih produk, jumlah box, mode ambil/antar kurir, dan metode pembayaran; (4) melakukan konfirmasi pemesanan langsung di situs web; serta (5) menerima nomor tiket pesanan dan detail ringkasan transaksi.
+    </p>
+
+    <h3 class="subsection-title" id="sec-3-2-2" data-toc="3.2.2 Aktor Staf Outlet Cabang" data-level="subsub">3.2.2 Aktor Staf Outlet Cabang</h3>
+    <p class="indent">
+      Staf Outlet Cabang adalah petugas operasional pada masing-masing dari lima gerai (Kedaton, Pahoman, UIN Sukarame, Korpri, Navara) yang memiliki akun dan akses terisolasi hanya pada cabangnya. Aktivitasnya meliputi: (1) melakukan login staf; (2) menerima notifikasi pesanan baru dan memperbarui status pesanan cabang; (3) mengelola serta menyesuaikan stok fisik varian di cabang beserta pencetakan daftar restok; dan (4) mengonfirmasi penerimaan kiriman stok dari Dapur Pusat agar stok outlet otomatis bertambah.
+    </p>
+
+    <h3 class="subsection-title" id="sec-3-2-3" data-toc="3.2.3 Aktor Staf Dapur Pusat" data-level="subsub">3.2.3 Aktor Staf Dapur Pusat</h3>
+    <p class="indent">
+      Staf Dapur Pusat bertanggung jawab atas produksi harian dan distribusi stok ke seluruh gerai cabang. Aktivitasnya meliputi: (1) melakukan login staf dapur; (2) memantau varian stok menipis atau habis lintas cabang; (3) memproses antrean produksi melalui papan KDS Kanban beserta pemotongan bahan baku otomatis (BOM); serta (4) mengirim batch produksi segar ke cabang tujuan melalui driver daring.
+    </p>
+
+    <h3 class="subsection-title" id="sec-3-2-4" data-toc="3.2.4 Aktor Admin Pusat (Manajemen / Pemilik)" data-level="subsub">3.2.4 Aktor Admin Pusat (Manajemen / Pemilik)</h3>
+    <p class="indent">
+      Admin Pusat merupakan pihak pemilik usaha atau manajemen pusat yang berperan melakukan pengawasan lintas cabang dalam mode hanya-lihat (<em>read-only monitoring</em>). Aktivitasnya meliputi: (1) melakukan login staf admin pusat; (2) memantau matriks stok seluruh cabang, progres KDS dapur, dan status pengiriman aktif melalui Monitoring Terpusat; serta (3) melihat dan mencetak Laporan Bulanan Pusat sebagai dasar evaluasi kinerja bisnis.
+    </p>
+
+    <h3 class="subsection-title" id="sec-3-2-5" data-toc="3.2.5 Use Case Diagram Keseluruhan" data-level="subsub">3.2.5 Use Case Diagram Keseluruhan</h3>
+    <p class="indent">
+      Gambar 3.1 berikut menyajikan pemodelan <em>Use Case Diagram</em> menyeluruh untuk Sistem Informasi Pengelolaan Multi-Cabang UMKM Cheeseholic sesuai dengan seluruh peran dan batasan akses aktual sistem.
+    </p>
+
+    <!-- GAMBAR 3.1: USE CASE DIAGRAM SVG (STANDAR UML) -->
+    <div class="figure-box">
+      <svg viewBox="0 0 820 560" width="650" xmlns="http://www.w3.org/2000/svg" font-family="Times New Roman, serif">
+        <defs>
+          <marker id="arrowOpen" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+            <path d="M0,0 L9,4 L0,8" fill="none" stroke="#1f2937" stroke-width="1.2" />
+          </marker>
+        </defs>
+
+        <!-- System Boundary -->
+        <rect x="175" y="16" width="470" height="528" rx="8" fill="#fcfcfd" stroke="#1f2937" stroke-width="1.8" />
+        <text x="410" y="39" text-anchor="middle" font-size="13" font-weight="bold" fill="#111827">
+          Sistem Informasi Pengelolaan Multi-Cabang UMKM Cheeseholic
+        </text>
+        <line x1="175" y1="49" x2="645" y2="49" stroke="#cbd5e1" stroke-width="1" />
+
+        <!-- Use Case Ovals -->
+        <!-- Pelanggan Use Cases (Left-Top) -->
+        <g stroke="#2563eb" stroke-width="1.4" fill="#eff6ff">
+          <ellipse cx="325" cy="84" rx="115" ry="20" />
+          <ellipse cx="325" cy="134" rx="115" ry="20" />
+          <ellipse cx="325" cy="184" rx="115" ry="20" />
+          <ellipse cx="325" cy="234" rx="115" ry="20" />
+        </g>
+        <g font-size="10.5" fill="#111827" text-anchor="middle">
+          <text x="325" y="88">Melihat Katalog Produk &amp; 5 Cabang</text>
+          <text x="325" y="138">Pilih Domisili / Rekomendasi Cabang</text>
+          <text x="325" y="188">Pesan &amp; Pilih Pembayaran Checkout</text>
+          <text x="325" y="238">Menerima Tiket &amp; Info Pesanan</text>
+        </g>
+
+        <!-- Single Shared Login Staf Use Case (Center) -->
+        <ellipse cx="485" cy="295" rx="95" ry="21" fill="#fef3c7" stroke="#b45309" stroke-width="1.6" />
+        <text x="485" y="299" text-anchor="middle" font-size="11" font-weight="bold" fill="#111827">
+          Login Staf Multi-Unit
+        </text>
+
+        <!-- Outlet Use Cases (Bottom-Left) -->
+        <g stroke="#059669" stroke-width="1.4" fill="#ecfdf5">
+          <ellipse cx="315" cy="365" rx="115" ry="20" />
+          <ellipse cx="315" cy="415" rx="115" ry="20" />
+          <ellipse cx="315" cy="465" rx="115" ry="20" />
+        </g>
+        <g font-size="10.5" fill="#111827" text-anchor="middle">
+          <text x="315" y="369">Proses Status Pesanan Cabang</text>
+          <text x="315" y="419">Kelola Stok Cabang &amp; Cetak Restok</text>
+          <text x="315" y="469">Konfirmasi Terima Pasokan Dapur</text>
+        </g>
+
+        <!-- Kitchen & Admin Use Cases (Right) -->
+        <g stroke="#d97706" stroke-width="1.4" fill="#fffbeb">
+          <ellipse cx="515" cy="120" rx="108" ry="20" />
+          <ellipse cx="515" cy="175" rx="108" ry="20" />
+        </g>
+        <g font-size="10.5" fill="#111827" text-anchor="middle">
+          <text x="515" y="124">Kelola Produksi KDS &amp; BOM</text>
+          <text x="515" y="179">Kirim Batch Stok via Driver Online</text>
+        </g>
+
+        <g stroke="#7c3aed" stroke-width="1.4" fill="#f5f3ff">
+          <ellipse cx="520" cy="400" rx="105" ry="20" />
+          <ellipse cx="520" cy="460" rx="105" ry="20" />
+        </g>
+        <g font-size="10.5" fill="#111827" text-anchor="middle">
+          <text x="520" y="404">Monitoring Lintas 5 Cabang (Read-Only)</text>
+          <text x="520" y="464">Lihat &amp; Cetak Laporan Bulanan Pusat</text>
+        </g>
+
+        <!-- <<include>> dashed arrows to Login Staf -->
+        <g stroke="#6b7280" stroke-width="1.1" stroke-dasharray="4,3" fill="none" marker-end="url(#arrowOpen)">
+          <path d="M 380,347 L 445,314" />
+          <path d="M 515,195 L 495,272" />
+          <path d="M 520,380 L 495,318" />
+        </g>
+        <g font-size="8.5" fill="#4b5563" font-style="italic" stroke="#fcfcfd" stroke-width="3.5" paint-order="stroke">
+          <text x="394" y="330">&lt;&lt;include&gt;&gt;</text>
+          <text x="514" y="236">&lt;&lt;include&gt;&gt;</text>
+          <text x="516" y="353">&lt;&lt;include&gt;&gt;</text>
+        </g>
+
+        <!-- ACTOR 1: Pelanggan (Top-Left) -->
+        <g stroke="#111827" stroke-width="1.5" fill="none">
+          <circle cx="72" cy="128" r="12" />
+          <line x1="72" y1="140" x2="72" y2="174" />
+          <line x1="52" y1="152" x2="92" y2="152" />
+          <line x1="72" y1="174" x2="56" y2="198" />
+          <line x1="72" y1="174" x2="88" y2="198" />
+        </g>
+        <text x="72" y="216" text-anchor="middle" font-size="11" font-weight="bold">Pelanggan</text>
+
+        <!-- Associations: Pelanggan -->
+        <g stroke="#1f2937" stroke-width="1.2">
+          <line x1="92" y1="145" x2="210" y2="84" />
+          <line x1="92" y1="152" x2="210" y2="134" />
+          <line x1="92" y1="160" x2="210" y2="184" />
+          <line x1="92" y1="168" x2="210" y2="234" />
+        </g>
+
+        <!-- ACTOR 2: Staf Outlet Cabang (Bottom-Left) -->
+        <g stroke="#111827" stroke-width="1.5" fill="none">
+          <circle cx="72" cy="368" r="12" />
+          <line x1="72" y1="380" x2="72" y2="414" />
+          <line x1="52" y1="392" x2="92" y2="392" />
+          <line x1="72" y1="414" x2="56" y2="438" />
+          <line x1="72" y1="414" x2="88" y2="438" />
+        </g>
+        <text x="72" y="456" text-anchor="middle" font-size="11" font-weight="bold">Staf Outlet</text>
+        <text x="72" y="470" text-anchor="middle" font-size="10">Cabang (5 Unit)</text>
+
+        <!-- Associations: Staf Outlet -->
+        <g stroke="#1f2937" stroke-width="1.2">
+          <line x1="92" y1="385" x2="392" y2="298" />
+          <line x1="92" y1="392" x2="200" y2="365" />
+          <line x1="92" y1="400" x2="200" y2="415" />
+          <line x1="92" y1="408" x2="200" y2="465" />
+        </g>
+
+        <!-- ACTOR 3: Staf Dapur Pusat (Top-Right) -->
+        <g stroke="#111827" stroke-width="1.5" fill="none">
+          <circle cx="745" cy="135" r="12" />
+          <line x1="745" y1="147" x2="745" y2="181" />
+          <line x1="725" y1="159" x2="765" y2="159" />
+          <line x1="745" y1="181" x2="729" y2="205" />
+          <line x1="745" y1="181" x2="761" y2="205" />
+        </g>
+        <text x="745" y="223" text-anchor="middle" font-size="11" font-weight="bold">Staf Dapur</text>
+        <text x="745" y="237" text-anchor="middle" font-size="10">Pusat</text>
+
+        <!-- Associations: Staf Dapur -->
+        <g stroke="#1f2937" stroke-width="1.2">
+          <line x1="725" y1="152" x2="623" y2="120" />
+          <line x1="725" y1="162" x2="623" y2="175" />
+          <line x1="725" y1="172" x2="578" y2="290" />
+        </g>
+
+        <!-- ACTOR 4: Admin Pusat (Bottom-Right) -->
+        <g stroke="#111827" stroke-width="1.5" fill="none">
+          <circle cx="745" cy="368" r="12" />
+          <line x1="745" y1="380" x2="745" y2="414" />
+          <line x1="725" y1="392" x2="765" y2="392" />
+          <line x1="745" y1="414" x2="729" y2="438" />
+          <line x1="745" y1="414" x2="761" y2="438" />
+        </g>
+        <text x="745" y="456" text-anchor="middle" font-size="11" font-weight="bold">Admin Pusat</text>
+        <text x="745" y="470" text-anchor="middle" font-size="10">(Manajemen)</text>
+
+        <!-- Associations: Admin Pusat -->
+        <g stroke="#1f2937" stroke-width="1.2">
+          <line x1="725" y1="382" x2="578" y2="301" />
+          <line x1="725" y1="394" x2="625" y2="400" />
+          <line x1="725" y1="406" x2="625" y2="460" />
+        </g>
+      </svg>
+      <div class="figure-caption" id="fig-3-1" data-tof="Gambar 3.1 Use Case Diagram Sistem Informasi Pengelolaan Multi-Cabang UMKM Cheeseholic">
+        Gambar 3.1 Use Case Diagram Sistem Informasi Pengelolaan Multi-Cabang UMKM Cheeseholic
+      </div>
+    </div>
+
+    <!-- ==================== 3.3 ACTIVITY DIAGRAMS ==================== -->
+    <h2 class="section-title" id="sec-3-3" data-toc="3.3 Hasil Diagram Aktivitas dan Alur Operasional" data-level="sub">3.3 Hasil Diagram Aktivitas dan Alur Operasional</h2>
+    <p class="indent">
+      <em>Activity Diagram</em> menggambarkan aliran aktivitas dan percabangan keputusan antar pengguna dan sistem pada empat proses bisnis utama Cheeseholic, yaitu: (1) proses autentikasi staf multi-unit; (2) proses pemesanan dan pembayaran pelanggan; (3) proses produksi dapur pusat dan pengelolaan stok cabang; serta (4) proses monitoring terpusat dan penyusunan laporan bulanan.
+    </p>
+
+    <!-- 3.3.1 LOGIN -->
+    <h3 class="subsection-title" id="sec-3-3-1" data-toc="3.3.1 Activity Diagram Login Staf Multi-Unit" data-level="subsub">3.3.1 Activity Diagram Login Staf Multi-Unit</h3>
+    <p class="indent">
+      Proses login digunakan secara eksklusif oleh staf outlet cabang, staf dapur pusat, dan admin pusat untuk membuka portal operasional sesuai perannya. Pelanggan tidak perlu melakukan login untuk berbelanja. Tahapan alurnya adalah sebagai berikut:
+    </p>
+    <ol>
+      <li>Staf atau Admin membuka portal sistem Cheeseholic dan menekan tombol <strong>Login Staf</strong>.</li>
+      <li>Sistem menampilkan formulir autentikasi (username dan kata sandi).</li>
+      <li>Pengguna memasukkan username unik unitnya (misal <code>outlet.kedaton</code>, <code>dapur.pusat</code>, atau <code>admin.pusat</code>) beserta kata sandi.</li>
+      <li>Sistem memverifikasi kecocokan kredensial melalui algoritma <em>scrypt</em> di server.</li>
+      <li>Jika kredensial salah, sistem menampilkan pesan kesalahan dan meminta input ulang.</li>
+      <li>Jika kredensial valid, sistem menerbitkan token sesi dan mengarahkan pengguna ke ruang kerja sesuai perannya (Konsol Cabang, Dapur &amp; Pengiriman, atau Monitoring Terpusat).</li>
+    </ol>
+
+    <div class="figure-box">
+      <svg viewBox="0 0 660 365" width="520" xmlns="http://www.w3.org/2000/svg" font-family="Times New Roman, serif">
+        <defs>
+          <marker id="actArrow1" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0,0 8,3 0,6" fill="#1f2937" />
+          </marker>
+        </defs>
+        <!-- Title Header -->
+        <rect x="195" y="6" width="270" height="28" rx="6" fill="#e2e8f0" stroke="#1f2937" stroke-width="1.4" />
+        <text x="330" y="24" text-anchor="middle" font-size="12" font-weight="bold">Activity Diagram Login Staf Multi-Unit</text>
+
+        <!-- Swimlane Outer Box -->
+        <rect x="20" y="42" width="620" height="315" fill="#ffffff" stroke="#1f2937" stroke-width="1.5" />
+        <rect x="20" y="42" width="310" height="28" fill="#dbeafe" stroke="#1f2937" stroke-width="1.3" />
+        <rect x="330" y="42" width="310" height="28" fill="#e0e7ff" stroke="#1f2937" stroke-width="1.3" />
+        <text x="175" y="60" text-anchor="middle" font-size="11.5" font-weight="bold">Staf / Admin</text>
+        <text x="485" y="60" text-anchor="middle" font-size="11.5" font-weight="bold">Sistem (Server Auth)</text>
+        <line x1="330" y1="70" x2="330" y2="357" stroke="#1f2937" stroke-width="1.3" />
+
+        <!-- Initial Node -->
+        <circle cx="175" cy="92" r="9" fill="#111827" />
+        <line x1="175" y1="101" x2="175" y2="118" stroke="#1f2937" stroke-width="1.3" marker-end="url(#actArrow1)" />
+
+        <!-- Step 1: Buka Login -->
+        <rect x="90" y="120" width="170" height="34" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.3" />
+        <text x="175" y="141" text-anchor="middle" font-size="10.5">Membuka Halaman Login Staf</text>
+        <line x1="260" y1="137" x2="395" y2="137" stroke="#1f2937" stroke-width="1.3" marker-end="url(#actArrow1)" />
+
+        <!-- Step 2: Tampil Form -->
+        <rect x="398" y="120" width="175" height="34" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.3" />
+        <text x="485" y="141" text-anchor="middle" font-size="10.5">Menampilkan Form Autentikasi</text>
+        <path d="M 398,146 L 263,182" fill="none" stroke="#1f2937" stroke-width="1.3" marker-end="url(#actArrow1)" />
+
+        <!-- Step 3: Input Credentials -->
+        <rect x="85" y="172" width="175" height="36" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.3" />
+        <text x="172" y="188" text-anchor="middle" font-size="10.5">Mengisi Username &amp; Password</text>
+        <text x="172" y="201" text-anchor="middle" font-size="9" fill="#4b5563">(Outlet / Dapur / Admin Pusat)</text>
+        <line x1="260" y1="190" x2="395" y2="190" stroke="#1f2937" stroke-width="1.3" marker-end="url(#actArrow1)" />
+
+        <!-- Step 4: Verifikasi Scrypt -->
+        <rect x="398" y="172" width="175" height="36" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.3" />
+        <text x="485" y="188" text-anchor="middle" font-size="10.5">Verifikasi Hash Scrypt Akun</text>
+        <text x="485" y="201" text-anchor="middle" font-size="9" fill="#4b5563">&amp; Penentuan Hak Akses</text>
+        <line x1="485" y1="208" x2="485" y2="226" stroke="#1f2937" stroke-width="1.3" marker-end="url(#actArrow1)" />
+
+        <!-- Decision Diamond -->
+        <polygon points="485,228 532,250 485,272 438,250" fill="#fef3c7" stroke="#b45309" stroke-width="1.4" />
+        <text x="485" y="254" text-anchor="middle" font-size="10" font-weight="bold">Valid?</text>
+
+        <!-- Tidak branch -->
+        <line x1="438" y1="250" x2="263" y2="250" stroke="#1f2937" stroke-width="1.3" marker-end="url(#actArrow1)" />
+        <text x="358" y="244" font-size="9.5" font-weight="bold" fill="#dc2626">Tidak</text>
+        <rect x="85" y="233" width="175" height="34" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.3" />
+        <text x="172" y="254" text-anchor="middle" font-size="10.5">Tampil Pesan Kesalahan Login</text>
+        <path d="M 85,250 L 52,250 L 52,190 L 82,190" fill="none" stroke="#1f2937" stroke-width="1.3" marker-end="url(#actArrow1)" />
+
+        <!-- Ya branch -->
+        <line x1="485" y1="272" x2="485" y2="294" stroke="#1f2937" stroke-width="1.3" marker-end="url(#actArrow1)" />
+        <text x="502" y="286" font-size="9.5" font-weight="bold" fill="#059669">Ya</text>
+        <rect x="385" y="296" width="200" height="36" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.3" />
+        <text x="485" y="312" text-anchor="middle" font-size="10">Terbitkan Token Sesi &amp; Arahkan ke</text>
+        <text x="485" y="325" text-anchor="middle" font-size="10">Portal Sesuai Peran (Cabang/Dapur/Pusat)</text>
+
+        <!-- Final Node -->
+        <line x1="385" y1="314" x2="252" y2="314" stroke="#1f2937" stroke-width="1.3" marker-end="url(#actArrow1)" />
+        <circle cx="235" cy="314" r="12" fill="none" stroke="#111827" stroke-width="1.6" />
+        <circle cx="235" cy="314" r="7.5" fill="#111827" />
+      </svg>
+      <div class="figure-caption" id="fig-3-2" data-tof="Gambar 3.2 Activity Diagram Login Staf Multi-Unit">
+        Gambar 3.2 Activity Diagram Login Staf Multi-Unit
+      </div>
+    </div>
+
+    <!-- 3.3.2 PEMESANAN & PEMBAYARAN -->
+    <h3 class="subsection-title" id="sec-3-3-2" data-toc="3.3.2 Activity Diagram Pemesanan dan Pembayaran Pelanggan" data-level="subsub">3.3.2 Activity Diagram Pemesanan dan Pembayaran Pelanggan</h3>
+    <p class="indent">
+      Diagram ini menjelaskan alur lengkap transaksi daring pelanggan tanpa login—mulai dari memilih varian produk, menentukan cabang terdekat, menyelesaikan pilihan pembayaran saat <em>checkout</em>, hingga pesanan diproses secara paralel oleh Outlet Cabang dan Dapur Pusat. Tahapannya adalah sebagai berikut:
+    </p>
+    <ol>
+      <li>Pelanggan membuka situs Cheeseholic dan sistem menampilkan katalog 12 varian beserta informasi 5 cabang.</li>
+      <li>Pelanggan memilih wilayah domisili atau fitur deteksi GPS agar sistem merekomendasikan outlet terdekat secara otomatis.</li>
+      <li>Pelanggan menentukan varian dan jumlah box pesanan, mode layanan (<em>Ambil di Outlet</em> atau <em>Antar Kurir Cabang</em>), serta metode pembayaran (<em>QRIS, Transfer Bank, atau Tunai</em>).</li>
+      <li>Sistem menghitung total harga otomatis dan menampilkan ringkasan keranjang/checkout.</li>
+      <li>Pelanggan menekan tombol konfirmasi pesanan; sistem menyimpan pesanan berstatus <code>Baru</code> ke basis data, memotong stok outlet terkait secara atomik, dan mengirim notifikasi ke Outlet Cabang &amp; Dapur Pusat.</li>
+      <li>Staf Outlet Cabang memverifikasi pesanan dan memperbarui status (<code>Diproses → Siap</code>), sementara Dapur Pusat memantau antrean KDS &amp; pemotongan bahan baku (BOM) apabila diperlukan penyiapan.</li>
+      <li>Pelanggan menerima tiket nomor pesanan (format <code>CH-XXXX</code>) dan menerima produk sesuai mode pengiriman hingga status berujung <code>Selesai</code>.</li>
+    </ol>
+
+    <div class="figure-box">
+      <svg viewBox="0 0 760 465" width="600" xmlns="http://www.w3.org/2000/svg" font-family="Times New Roman, serif">
+        <defs>
+          <marker id="actArrow2" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0,0 8,3 0,6" fill="#1f2937" />
+          </marker>
+        </defs>
+        <rect x="190" y="6" width="380" height="28" rx="6" fill="#e2e8f0" stroke="#1f2937" stroke-width="1.4" />
+        <text x="380" y="24" text-anchor="middle" font-size="12" font-weight="bold">Activity Diagram Pemesanan &amp; Pembayaran Pelanggan</text>
+
+        <!-- 4 Swimlanes -->
+        <rect x="15" y="42" width="730" height="415" fill="#ffffff" stroke="#1f2937" stroke-width="1.5" />
+        <rect x="15" y="42" width="182" height="28" fill="#dbeafe" stroke="#1f2937" stroke-width="1.3" />
+        <rect x="197" y="42" width="183" height="28" fill="#dcfce7" stroke="#1f2937" stroke-width="1.3" />
+        <rect x="380" y="42" width="183" height="28" fill="#f3e8ff" stroke="#1f2937" stroke-width="1.3" />
+        <rect x="563" y="42" width="182" height="28" fill="#fef3c7" stroke="#1f2937" stroke-width="1.3" />
+
+        <text x="106" y="60" text-anchor="middle" font-size="11" font-weight="bold">Pelanggan</text>
+        <text x="288" y="60" text-anchor="middle" font-size="11" font-weight="bold">Sistem</text>
+        <text x="471" y="60" text-anchor="middle" font-size="11" font-weight="bold">Staf Outlet Cabang</text>
+        <text x="654" y="60" text-anchor="middle" font-size="11" font-weight="bold">Dapur Pusat (KDS)</text>
+
+        <line x1="197" y1="70" x2="197" y2="457" stroke="#1f2937" stroke-width="1.2" />
+        <line x1="380" y1="70" x2="380" y2="457" stroke="#1f2937" stroke-width="1.2" />
+        <line x1="563" y1="70" x2="563" y2="457" stroke="#1f2937" stroke-width="1.2" />
+
+        <!-- Start -->
+        <circle cx="106" cy="88" r="8.5" fill="#111827" />
+        <line x1="106" y1="96" x2="106" y2="110" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow2)" />
+
+        <!-- P1: Buka situs -->
+        <rect x="30" y="112" width="152" height="32" rx="9" fill="#eff6ff" stroke="#2563eb" stroke-width="1.2" />
+        <text x="106" y="132" text-anchor="middle" font-size="9.5">Membuka Situs &amp; Etalase</text>
+        <line x1="182" y1="128" x2="210" y2="128" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow2)" />
+
+        <!-- S1: Tampil menu -->
+        <rect x="213" y="112" width="152" height="32" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.2" />
+        <text x="289" y="126" text-anchor="middle" font-size="9.5">Tampil 12 Varian Menu &amp;</text>
+        <text x="289" y="138" text-anchor="middle" font-size="9.5">Rekomendasi Cabang</text>
+        <path d="M 213,138 L 184,168" fill="none" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow2)" />
+
+        <!-- P2: Pilih produk & cabang -->
+        <rect x="28" y="160" width="156" height="36" rx="9" fill="#eff6ff" stroke="#2563eb" stroke-width="1.2" />
+        <text x="106" y="175" text-anchor="middle" font-size="9.5">Pilih Varian, Qty &amp; Cabang</text>
+        <text x="106" y="188" text-anchor="middle" font-size="9">Domisili / GPS Terdekat</text>
+        <line x1="106" y1="196" x2="106" y2="212" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow2)" />
+
+        <!-- P3: Pilih ambil/kurir & bayar -->
+        <rect x="28" y="214" width="156" height="38" rx="9" fill="#eff6ff" stroke="#2563eb" stroke-width="1.2" />
+        <text x="106" y="229" text-anchor="middle" font-size="9.5">Pilih Layanan &amp; Metode Bayar</text>
+        <text x="106" y="242" text-anchor="middle" font-size="9">(QRIS / Transfer / Tunai)</text>
+        <line x1="184" y1="233" x2="210" y2="233" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow2)" />
+
+        <!-- S2: Hitung total & simpan -->
+        <rect x="213" y="212" width="152" height="42" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.2" />
+        <text x="289" y="227" text-anchor="middle" font-size="9.5">Hitung Total, Simpan Order</text>
+        <text x="289" y="240" text-anchor="middle" font-size="9">(Status: Baru) &amp; Potong Stok</text>
+
+        <!-- Notify Outlet & Kitchen -->
+        <line x1="365" y1="233" x2="394" y2="233" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow2)" />
+
+        <!-- O1: Terima notif -->
+        <rect x="396" y="214" width="152" height="38" rx="9" fill="#faf5ff" stroke="#7c3aed" stroke-width="1.2" />
+        <text x="472" y="229" text-anchor="middle" font-size="9.5">Terima Notifikasi Pesanan</text>
+        <text x="472" y="242" text-anchor="middle" font-size="9">&amp; Verifikasi Pembayaran</text>
+        <line x1="548" y1="233" x2="576" y2="233" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow2)" />
+
+        <!-- K1: KDS & BOM -->
+        <rect x="578" y="214" width="152" height="38" rx="9" fill="#fffbeb" stroke="#d97706" stroke-width="1.2" />
+        <text x="654" y="229" text-anchor="middle" font-size="9.5">Pantau Antrean KDS</text>
+        <text x="654" y="242" text-anchor="middle" font-size="9">&amp; Potong BOM Bahan</text>
+        <line x1="654" y1="252" x2="654" y2="290" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow2)" />
+
+        <!-- K2: Siapkan batch -->
+        <rect x="578" y="292" width="152" height="34" rx="9" fill="#fffbeb" stroke="#d97706" stroke-width="1.2" />
+        <text x="654" y="313" text-anchor="middle" font-size="9.5">Pesanan Disiapkan (Done)</text>
+        <line x1="578" y1="309" x2="550" y2="309" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow2)" />
+
+        <!-- O2: Ubah status Siap / Selesai -->
+        <rect x="396" y="290" width="152" height="38" rx="9" fill="#faf5ff" stroke="#7c3aed" stroke-width="1.2" />
+        <text x="472" y="305" text-anchor="middle" font-size="9.5">Update Status: Diproses →</text>
+        <text x="472" y="318" text-anchor="middle" font-size="9.5">Siap / Kirim Kurir Cabang</text>
+        <line x1="396" y1="309" x2="368" y2="309" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow2)" />
+
+        <!-- S3: Sinkronisasi status -->
+        <rect x="213" y="290" width="152" height="38" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.2" />
+        <text x="289" y="305" text-anchor="middle" font-size="9.5">Sinkronkan Tiket CH-XXXX</text>
+        <text x="289" y="318" text-anchor="middle" font-size="9.5">&amp; Status ke Pelanggan</text>
+        <line x1="213" y1="309" x2="185" y2="309" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow2)" />
+
+        <!-- P4: Terima tiket & pesanan -->
+        <rect x="28" y="290" width="154" height="38" rx="9" fill="#eff6ff" stroke="#2563eb" stroke-width="1.2" />
+        <text x="105" y="305" text-anchor="middle" font-size="9.5">Terima Tiket &amp; Produk</text>
+        <text x="105" y="318" text-anchor="middle" font-size="9">(Ambil / Terima Kurir)</text>
+        <line x1="105" y1="328" x2="105" y2="365" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow2)" />
+
+        <!-- O3: Tandai selesai -->
+        <line x1="472" y1="328" x2="472" y2="375" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow2)" />
+        <rect x="396" y="377" width="152" height="32" rx="9" fill="#faf5ff" stroke="#7c3aed" stroke-width="1.2" />
+        <text x="472" y="397" text-anchor="middle" font-size="9.5">Tandai Pesanan Selesai</text>
+        <line x1="396" y1="393" x2="122" y2="393" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow2)" />
+
+        <!-- End Node -->
+        <circle cx="105" cy="393" r="12" fill="none" stroke="#111827" stroke-width="1.6" />
+        <circle cx="105" cy="393" r="7.5" fill="#111827" />
+      </svg>
+      <div class="figure-caption" id="fig-3-3" data-tof="Gambar 3.3 Activity Diagram Pemesanan dan Pembayaran Pelanggan">
+        Gambar 3.3 Activity Diagram Pemesanan dan Pembayaran Pelanggan
+      </div>
+    </div>
+
+    <!-- 3.3.3 PRODUKSI DAPUR & PENGELOLAAN STOK -->
+    <h3 class="subsection-title" id="sec-3-3-3" data-toc="3.3.3 Activity Diagram Produksi Dapur dan Pengelolaan Stok Cabang" data-level="subsub">3.3.3 Activity Diagram Produksi Dapur dan Pengelolaan Stok Cabang</h3>
+    <p class="indent">
+      Karena katalog 12 rasa Cheeseholic bersifat standar, pengelolaan persediaan berpusat pada pengendalian stok cabang dan suplai pasokan dari Dapur Pusat. Alur operasionalnya berlangsung sebagai berikut:
+    </p>
+    <ol>
+      <li>Staf Outlet Cabang memantau stok varian pada Konsol Cabang (<code>Aman / Menipis / Habis</code>) dan dapat mencetak Daftar Restok atau memperbarui stok fisik hasil pengecekan gerai.</li>
+      <li>Staf Dapur Pusat melihat daftar varian kritis pada cabang tujuan, memproduksi batch baru di dapur, lalu mencatat pengiriman batch melalui driver daring beserta informasi driver dan jumlah box.</li>
+      <li>Sistem mencatat log pengiriman (status awal <code>Disiapkan</code> / <code>Dalam Perjalanan</code>) dan menyinkronkannya secara <em>real-time</em> ke cabang tujuan.</li>
+      <li>Saat driver tiba di outlet, Staf Outlet Cabang menekan tombol <strong>Konfirmasi Terima Barang</strong>.</li>
+      <li>Sistem mengubah status log menjadi <code>Selesai &amp; Diterima</code>, menambahkan jumlah box ke stok varian cabang terkait secara otomatis, dan mengirim notifikasi konfirmasi.</li>
+    </ol>
+
+    <div class="figure-box">
+      <svg viewBox="0 0 720 390" width="570" xmlns="http://www.w3.org/2000/svg" font-family="Times New Roman, serif">
+        <defs>
+          <marker id="actArrow3" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0,0 8,3 0,6" fill="#1f2937" />
+          </marker>
+        </defs>
+        <rect x="145" y="6" width="430" height="28" rx="6" fill="#e2e8f0" stroke="#1f2937" stroke-width="1.4" />
+        <text x="360" y="24" text-anchor="middle" font-size="11.5" font-weight="bold">Activity Diagram Produksi Dapur &amp; Pengelolaan Stok Cabang</text>
+
+        <!-- 3 Swimlanes -->
+        <rect x="18" y="42" width="684" height="340" fill="#ffffff" stroke="#1f2937" stroke-width="1.5" />
+        <rect x="18" y="42" width="228" height="28" fill="#fef3c7" stroke="#1f2937" stroke-width="1.3" />
+        <rect x="246" y="42" width="228" height="28" fill="#dcfce7" stroke="#1f2937" stroke-width="1.3" />
+        <rect x="474" y="42" width="228" height="28" fill="#ecfdf5" stroke="#1f2937" stroke-width="1.3" />
+
+        <text x="132" y="60" text-anchor="middle" font-size="11" font-weight="bold">Staf Dapur Pusat</text>
+        <text x="360" y="60" text-anchor="middle" font-size="11" font-weight="bold">Sistem</text>
+        <text x="588" y="60" text-anchor="middle" font-size="11" font-weight="bold">Staf Outlet Cabang</text>
+
+        <line x1="246" y1="70" x2="246" y2="382" stroke="#1f2937" stroke-width="1.2" />
+        <line x1="474" y1="70" x2="474" y2="382" stroke="#1f2937" stroke-width="1.2" />
+
+        <!-- Start at Outlet checking stock -->
+        <circle cx="588" cy="88" r="8.5" fill="#111827" />
+        <line x1="588" y1="96" x2="588" y2="110" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow3)" />
+
+        <rect x="492" y="112" width="192" height="36" rx="9" fill="#ecfdf5" stroke="#059669" stroke-width="1.2" />
+        <text x="588" y="127" text-anchor="middle" font-size="9.5">Pantau Stok Kritis Cabang</text>
+        <text x="588" y="140" text-anchor="middle" font-size="9">&amp; Cetak Daftar Restok</text>
+        <line x1="492" y1="130" x2="452" y2="130" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow3)" />
+
+        <rect x="268" y="112" width="182" height="36" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.2" />
+        <text x="359" y="127" text-anchor="middle" font-size="9.5">Tampilkan Alert Stok Menipis</text>
+        <text x="359" y="140" text-anchor="middle" font-size="9">/ Habis ke Dapur Pusat</text>
+        <line x1="268" y1="130" x2="226" y2="130" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow3)" />
+
+        <!-- Kitchen produces & dispatches -->
+        <rect x="36" y="112" width="188" height="36" rx="9" fill="#fffbeb" stroke="#d97706" stroke-width="1.2" />
+        <text x="130" y="127" text-anchor="middle" font-size="9.5">Panggang Batch Produksi Baru</text>
+        <text x="130" y="140" text-anchor="middle" font-size="9">sesuai Varian &amp; Jumlah Box</text>
+        <line x1="130" y1="148" x2="130" y2="174" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow3)" />
+
+        <rect x="36" y="176" width="188" height="38" rx="9" fill="#fffbeb" stroke="#d97706" stroke-width="1.2" />
+        <text x="130" y="191" text-anchor="middle" font-size="9.5">Input Pengiriman ke Cabang</text>
+        <text x="130" y="204" text-anchor="middle" font-size="9">via Driver Online</text>
+        <line x1="224" y1="195" x2="266" y2="195" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow3)" />
+
+        <!-- System saves dispatch -->
+        <rect x="268" y="176" width="182" height="38" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.2" />
+        <text x="359" y="191" text-anchor="middle" font-size="9.5">Simpan Log Dispatch &amp;</text>
+        <text x="359" y="204" text-anchor="middle" font-size="9">Sinkron ke Outlet Tujuan</text>
+        <line x1="450" y1="195" x2="490" y2="195" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow3)" />
+
+        <!-- Outlet receives -->
+        <rect x="492" y="176" width="192" height="38" rx="9" fill="#ecfdf5" stroke="#059669" stroke-width="1.2" />
+        <text x="588" y="191" text-anchor="middle" font-size="9.5">Terima Paket dari Driver</text>
+        <text x="588" y="204" text-anchor="middle" font-size="9">&amp; Klik Konfirmasi Diterima</text>
+        <path d="M 588,214 L 588,266 L 453,266" fill="none" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow3)" />
+
+        <!-- System increments stock -->
+        <rect x="262" y="246" width="188" height="42" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.2" />
+        <text x="356" y="262" text-anchor="middle" font-size="9.5">Update Log: Selesai &amp; Diterima</text>
+        <text x="356" y="275" text-anchor="middle" font-size="9.5">&amp; Tambah Stok Cabang Otomatis</text>
+        <line x1="356" y1="288" x2="356" y2="318" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow3)" />
+
+        <rect x="262" y="320" width="188" height="34" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.2" />
+        <text x="356" y="341" text-anchor="middle" font-size="9.5">Kirim Notifikasi Sukses ke Staf</text>
+        <line x1="450" y1="337" x2="571" y2="337" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow3)" />
+
+        <!-- Final -->
+        <circle cx="588" cy="337" r="12" fill="none" stroke="#111827" stroke-width="1.6" />
+        <circle cx="588" cy="337" r="7.5" fill="#111827" />
+      </svg>
+      <div class="figure-caption" id="fig-3-4" data-tof="Gambar 3.4 Activity Diagram Produksi Dapur dan Pengelolaan Stok Cabang">
+        Gambar 3.4 Activity Diagram Produksi Dapur dan Pengelolaan Stok Cabang
+      </div>
+    </div>
+
+    <!-- 3.3.4 MONITORING TERPUSAT & LAPORAN BULANAN -->
+    <h3 class="subsection-title" id="sec-3-3-4" data-toc="3.3.4 Activity Diagram Monitoring Terpusat dan Laporan Bulanan" data-level="subsub">3.3.4 Activity Diagram Monitoring Terpusat dan Laporan Bulanan</h3>
+    <p class="indent">
+      Diagram aktivitas keempat memodelkan alur pengawasan eksekutif oleh Admin Pusat (Manajemen) dalam memantau kesehatan stok seluruh cabang secara <em>read-only</em> serta mencetak Laporan Bulanan Pusat.
+    </p>
+    <ol>
+      <li>Admin Pusat berhasil login dengan akun <code>admin.pusat</code> dan masuk ke halaman <strong>Monitoring Terpusat</strong>.</li>
+      <li>Sistem mengagregasi matriks stok 12 varian di 5 cabang, total pendapatan brand, jumlah varian kritis, dan antrean pengiriman driver aktif dalam mode hanya-lihat.</li>
+      <li>Admin Pusat dapat berpindah meninjau konsol tiap cabang atau membuka menu <strong>Laporan Bulanan Pusat</strong>.</li>
+      <li>Sistem menghitung metrik bulanan (mengecualikan pesanan berstatus <code>Dibatalkan</code>), menampilkan rincian omzet per cabang dan peringkat varian terlaris.</li>
+      <li>Admin Pusat mencetak laporan untuk keperluan evaluasi manajerial bulanan.</li>
+    </ol>
+
+    <div class="figure-box">
+      <svg viewBox="0 0 660 325" width="520" xmlns="http://www.w3.org/2000/svg" font-family="Times New Roman, serif">
+        <defs>
+          <marker id="actArrow4" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0,0 8,3 0,6" fill="#1f2937" />
+          </marker>
+        </defs>
+        <rect x="135" y="6" width="390" height="28" rx="6" fill="#e2e8f0" stroke="#1f2937" stroke-width="1.4" />
+        <text x="330" y="24" text-anchor="middle" font-size="11.5" font-weight="bold">Activity Diagram Monitoring Terpusat &amp; Laporan Bulanan</text>
+
+        <rect x="20" y="42" width="620" height="275" fill="#ffffff" stroke="#1f2937" stroke-width="1.5" />
+        <rect x="20" y="42" width="310" height="28" fill="#f5f3ff" stroke="#1f2937" stroke-width="1.3" />
+        <rect x="330" y="42" width="310" height="28" fill="#dcfce7" stroke="#1f2937" stroke-width="1.3" />
+        <text x="175" y="60" text-anchor="middle" font-size="11.5" font-weight="bold">Admin Pusat (Manajemen)</text>
+        <text x="485" y="60" text-anchor="middle" font-size="11.5" font-weight="bold">Sistem</text>
+        <line x1="330" y1="70" x2="330" y2="317" stroke="#1f2937" stroke-width="1.3" />
+
+        <!-- Start -->
+        <circle cx="175" cy="90" r="8.5" fill="#111827" />
+        <line x1="175" y1="98" x2="175" y2="112" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow4)" />
+
+        <rect x="75" y="114" width="200" height="34" rx="9" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2" />
+        <text x="175" y="135" text-anchor="middle" font-size="10">Buka Menu Monitoring Terpusat</text>
+        <line x1="275" y1="131" x2="375" y2="131" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow4)" />
+
+        <rect x="378" y="112" width="215" height="38" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.2" />
+        <text x="485" y="127" text-anchor="middle" font-size="9.5">Agregasi Matriks Stok 5 Cabang,</text>
+        <text x="485" y="140" text-anchor="middle" font-size="9.5">KDS &amp; Driver Aktif (Read-Only)</text>
+        <path d="M 378,139 L 278,176" fill="none" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow4)" />
+
+        <rect x="75" y="168" width="200" height="34" rx="9" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2" />
+        <text x="175" y="189" text-anchor="middle" font-size="10">Pilih Menu Laporan Bulanan Pusat</text>
+        <line x1="275" y1="185" x2="375" y2="185" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow4)" />
+
+        <rect x="378" y="166" width="215" height="38" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.2" />
+        <text x="485" y="181" text-anchor="middle" font-size="9.5">Hitung KPI Omzet, Box Terjual &amp;</text>
+        <text x="485" y="194" text-anchor="middle" font-size="9.5">Peringkat Varian (Non-Batal)</text>
+        <path d="M 378,195 L 278,232" fill="none" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow4)" />
+
+        <rect x="75" y="224" width="200" height="34" rx="9" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2" />
+        <text x="175" y="245" text-anchor="middle" font-size="10">Evaluasi &amp; Cetak Laporan Bulanan</text>
+        <line x1="175" y1="258" x2="175" y2="278" stroke="#1f2937" stroke-width="1.2" marker-end="url(#actArrow4)" />
+
+        <circle cx="175" cy="292" r="12" fill="none" stroke="#111827" stroke-width="1.6" />
+        <circle cx="175" cy="292" r="7.5" fill="#111827" />
+      </svg>
+      <div class="figure-caption" id="fig-3-5" data-tof="Gambar 3.5 Activity Diagram Monitoring Terpusat dan Laporan Bulanan">
+        Gambar 3.5 Activity Diagram Monitoring Terpusat dan Laporan Bulanan
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== BAB IV: PENUTUP & DAFTAR PUSTAKA ==================== -->
+  <section class="page-break">
+    <h1 class="chapter-title" id="sec-bab4" data-toc="BAB IV PENUTUP" data-level="chapter">
+      BAB IV<br />PENUTUP
+    </h1>
+
+    <h2 class="section-title" id="sec-4-1" data-toc="4.1 Kesimpulan" data-level="sub">4.1 Kesimpulan</h2>
+    <ol>
+      <li>Sistem informasi pengelolaan UMKM Cheeseholic dirancang secara terpadu untuk mendukung operasional <strong>5 gerai outlet cabang di Bandar Lampung</strong> dan <strong>1 Dapur Pusat</strong> dengan katalog standar 12 varian <em>cheesecake box</em> seharga Rp 25.000 per kotak.</li>
+      <li>Pemisahan peran melalui mekanisme autentikasi <em>scrypt</em> menjamin isolasi operasional: Pelanggan bertransaksi langsung tanpa login melalui rekomendasi cabang terdekat, Staf Outlet mengelola pesanan dan stok cabangnya sendiri, Staf Dapur mengendalikan antrean KDS dan pasokan driver daring, sedangkan Admin Pusat memantau seluruh cabang dalam mode hanya-lihat (<em>read-only</em>) dan menyusun Laporan Bulanan Pusat.</li>
+      <li>Pemodelan <em>Use Case Diagram</em> dan empat <em>Activity Diagram</em> telah disusun selaras dengan alur implementasi aktual sehingga menghilangkan duplikasi aktor, memperjelas hubungan antar unit, dan meminimalkan risiko ketidaksesuaian proses bisnis.</li>
+    </ol>
+
+    <h2 class="section-title" id="sec-4-2" data-toc="4.2 Saran" data-level="sub">4.2 Saran</h2>
+    <ol>
+      <li>Ke depan, sistem dapat dikembangkan dengan integrasi <em>payment gateway</em> otomatis untuk verifikasi QRIS dan transfer bank secara <em>real-time</em> tanpa pengecekan manual di outlet.</li>
+      <li>Penambahan modul manajemen katalog produk dinamis khusus Admin Pusat dapat dipertimbangkan apabila Cheeseholic berencana meluncurkan menu musiman atau paket promo lintas cabang.</li>
+    </ol>
+
+  </section>
+
+  <section class="page-break">
+    <h1 class="chapter-title" id="sec-daftar-pustaka" data-toc="DAFTAR PUSTAKA" data-level="chapter">
+      DAFTAR PUSTAKA
+    </h1>
+    <p class="bib-item" style="margin-bottom: 8pt;">
+      Musvina, Fanesyah, dkk. (2022). “Implementasi Metode Rapid Application Development (RAD) dalam Perancangan Sistem Informasi Perpustakaan pada SMPN 22 Padang.” <em>Jurnal Ilmiah Sistem Informasi dan Ilmu Komputer</em>, Vol. 2, No. 2, hlm. 74–90.
+    </p>
+    <p class="bib-item" style="margin-bottom: 8pt;">
+      Pratama, Irfan, Ozzi Suria, Albert Yakobus Chandra, dan Putri Taqwa Prasetyaningrum. (2023). “Pemanfaatan Teknologi Informasi dalam Mendukung Perkembangan UMKM (Nyong Group).” <em>Jurnal Pengabdian Masyarakat Indonesia</em>, Vol. 3, No. 2, hlm. 269–274.
+    </p>
+    <p class="bib-item" style="margin-bottom: 8pt;">
+      Putra, Arie Setya, Destropani, dan Eka Oktaviyani. (2022). “Peningkatan Efisiensi Operasional Melalui Implementasi Sistem Informasi Manajemen pada UMKM Sektor Kuliner di Bandar Lampung.” <em>Jurnal Multimedia dan Android (JMA)</em>, Vol. 3, No. 2.
+    </p>
+    <p class="bib-item" style="margin-bottom: 8pt;">
+      Rahayu, Witri, dan Jhon Veri. (2025). “Penerapan Sistem Informasi Manajemen Berbasis Digital dalam UMKM: Sebuah Kajian Literatur.” <em>Journal of Human and Education (JAHE)</em>, Vol. 5, No. 2, hlm. 267–272.
+    </p>
+    <p class="bib-item" style="margin-bottom: 8pt;">
+      Setiawati, Rosti. (2020). “Bimbingan Teknis Aspek Umum Manajemen Usaha Kecil untuk Pengembangan Usaha Produk UMKM Kota Tasikmalaya.” <em>E-Coops-Day: Jurnal Pengabdian Kepada Masyarakat</em>, Vol. 1, No. 1, hlm. 73–78.
+    </p>
+  </section>
+
+  <script>
+    // Draw clean UIN Raden Intan Lampung logo crop from orig-cover.png onto #uinLogoCanvas
+    window.__logoReady = new Promise((resolve) => {
+      const canvas = document.getElementById('uinLogoCanvas');
+      if (!canvas) return resolve();
+      const ctx = canvas.getContext('2d');
+      const img = new Image();
+      img.onload = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        // Crop region from 1654x2339 orig-cover.png containing only the UIN emblem
+        ctx.drawImage(img, 463, 620, 728, 491, 0, 0, canvas.width, canvas.height);
+        resolve();
+      };
+      img.onerror = () => resolve();
+      img.src = 'orig-cover.png';
+    });
+
+    // Helper called in Pass 2 to fill exact page numbers into TOC and List of Figures/Tables
+    window.__applyTocNumbers = function(pageMap) {
+      const tocBody = document.querySelector('#tocContainer tbody');
+      const tofBody = document.querySelector('#tofContainer tbody');
+      if (!tocBody || !tofBody) return;
+
+      tocBody.innerHTML = '';
+      tofBody.innerHTML = '';
+
+      document.querySelectorAll('[data-toc]').forEach((el) => {
+        const id = el.getAttribute('id');
+        const label = el.getAttribute('data-toc');
+        const level = el.getAttribute('data-level');
+        const tr = document.createElement('tr');
+        tr.className = level === 'chapter' ? 'toc-chapter' : level === 'sub' ? 'toc-sub' : 'toc-subsub';
+        const pg = pageMap[id] || '00';
+        tr.innerHTML = `<td>${label}</td><td class="toc-pg">${pg}</td>`;
+        tocBody.appendChild(tr);
+      });
+
+      document.querySelectorAll('[data-tof]').forEach((el) => {
+        const id = el.getAttribute('id');
+        const label = el.getAttribute('data-tof');
+        const tr = document.createElement('tr');
+        const pg = pageMap[id] || '00';
+        tr.innerHTML = `<td>${label}</td><td class="toc-pg">${pg}</td>`;
+        tofBody.appendChild(tr);
+      });
+    };
+
+    window.__applyTocNumbers(window.__INITIAL_PAGE_MAP__ || {});
+  </script>
+</body>
+</html>

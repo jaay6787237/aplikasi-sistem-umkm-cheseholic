@@ -3,13 +3,15 @@
  * Provides REST Database APIs and mounts Vite middlewares in dev mode.
  */
 
+import 'dotenv/config';
 import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { apiRouter } from './src/server/api.ts';
+import { closePool } from './src/db/index.ts';
 
-dotenv.config();
+dotenv.config({ path: '.env.local', override: false });
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -48,10 +50,19 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`[Cheeseholic Server] Running on http://localhost:${PORT} (${isProd ? 'production' : 'development'})`);
     console.log(`[Cheeseholic Database] API Endpoints ready at /api/* with x-api-key security.`);
   });
+
+  const shutdown = async () => {
+    server.close();
+    await closePool();
+    process.exit(0);
+  };
+
+  process.once('SIGTERM', shutdown);
+  process.once('SIGINT', shutdown);
 }
 
 startServer().catch((err) => {

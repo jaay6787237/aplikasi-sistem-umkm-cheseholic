@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Product, Outlet, formatRupiah, calculateOrderTotals } from '../utils/orderCalculator';
 import { BRANCH_OPTIONS, canCheckoutWithBranch, normalizeBranchId, findOutletByBranchId } from '../utils/branchFilter';
 import { DirectOrder, DeliveryMode, PaymentMethod, generateOrderId } from '../utils/orderManager';
+import { BANK_ACCOUNTS } from '../data/cheeseholicData';
 import { DessertImage } from './DessertImage';
 
 interface CartModalProps {
@@ -37,6 +38,8 @@ export const CartModal: React.FC<CartModalProps> = ({
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('QRIS');
   const [submittedOrder, setSubmittedOrder] = useState<DirectOrder | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [copiedBank, setCopiedBank] = useState<boolean>(false);
+  const [qrImgFailed, setQrImgFailed] = useState<boolean>(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -309,7 +312,7 @@ export const CartModal: React.FC<CartModalProps> = ({
                           : 'bg-white text-[#311309] border-[#311309]/15'
                       }`}
                     >
-                      Antar Kurir Cabang
+                      Antar dengan Ojol
                     </button>
                   </div>
 
@@ -335,14 +338,18 @@ export const CartModal: React.FC<CartModalProps> = ({
                       type="text"
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
-                      placeholder="Alamat lengkap pengantaran..."
+                      placeholder="Alamat lengkap pengantaran ojol..."
                       className="w-full px-3 py-2 rounded-xl border border-[#311309]/15 text-xs focus:outline-none focus:ring-2 focus:ring-[#EA580C]"
                     />
                   )}
 
                   <select
                     value={paymentMethod}
-                    onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
+                    onChange={(e) => {
+                      setPaymentMethod(e.target.value as PaymentMethod);
+                      setCopiedBank(false);
+                    }}
+                    aria-label="Metode pembayaran"
                     className="w-full px-3 py-2 rounded-xl border border-[#311309]/15 text-xs font-semibold text-[#311309] bg-white focus:outline-none focus:ring-2 focus:ring-[#EA580C]"
                   >
                     <option value="QRIS">QRIS Instan</option>
@@ -350,6 +357,105 @@ export const CartModal: React.FC<CartModalProps> = ({
                     <option value="Transfer Mandiri">Transfer Bank Mandiri</option>
                     <option value="Tunai di Outlet">Bayar Tunai di Outlet</option>
                   </select>
+
+                  {/* Automatic Payment Instructions (QRIS QR Code / Bank Transfer Details) */}
+                  {paymentMethod === 'QRIS' && (
+                    <div
+                      data-testid="cart-qris-panel"
+                      className="p-3.5 rounded-2xl bg-[#FFFDF5] border-2 border-[#FFCC00] flex items-center gap-3.5"
+                    >
+                      <div className="bg-white p-1.5 rounded-xl border border-[#311309]/15 shadow-xs shrink-0">
+                        {!qrImgFailed ? (
+                          <img
+                            src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(
+                              `CHEESEHOLIC_BDL_OFFICIAL_QRIS_${totals.totalPrice}`
+                            )}`}
+                            alt="QR Code QRIS Cheeseholic"
+                            onError={() => setQrImgFailed(true)}
+                            className="w-24 h-24 object-contain"
+                          />
+                        ) : (
+                          <svg
+                            viewBox="0 0 100 100"
+                            className="w-24 h-24 text-[#311309]"
+                            aria-label="QR Code QRIS Cheeseholic"
+                          >
+                            <rect width="100" height="100" fill="#fff" />
+                            <path
+                              fill="currentColor"
+                              d="M8,8 h26 v26 h-26 z M14,14 v14 h14 v-14 z M18,18 h6 v6 h-6 z M66,8 h26 v26 h-26 z M72,14 v14 h14 v-14 z M76,18 h6 v6 h-6 z M8,66 h26 v26 h-26 z M14,72 v14 h14 v-14 z M18,76 h6 v6 h-6 z M42,10 h6 v6 h-6 z M52,10 h6 v10 h-6 z M42,22 h10 v6 h-10 z M40,38 h20 v6 h-20 z M10,42 h14 v6 h-14 z M30,42 h6 v14 h-6 z M44,48 h12 v12 h-12 z M64,42 h12 v6 h-12 z M82,42 h10 v10 h-10 z M62,56 h10 v8 h-10 z M78,58 h14 v6 h-14 z M42,66 h8 v12 h-8 z M56,68 h12 v8 h-12 z M74,70 h18 v8 h-18 z M42,84 h14 v8 h-14 z M64,82 h10 v10 h-10 z M80,82 h12 v10 h-12 z"
+                            />
+                          </svg>
+                        )}
+                      </div>
+                      <div className="min-w-0 space-y-1">
+                        <span className="inline-block text-[10px] font-headline font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                          QRIS RESMI • CHEESEHOLIC BDL
+                        </span>
+                        <p className="text-[11px] text-[#5C4033] leading-snug">
+                          Pindai QR dengan GoPay, OVO, DANA, ShopeePay, atau Mobile Banking.
+                        </p>
+                        <p className="text-xs font-headline font-black text-[#311309] font-mono-nums">
+                          Nominal: {formatRupiah(totals.totalPrice)}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {(paymentMethod === 'Transfer BCA' || paymentMethod === 'Transfer Mandiri') && (() => {
+                    const targetBankName = paymentMethod === 'Transfer BCA' ? 'BCA' : 'MANDIRI';
+                    const account = BANK_ACCOUNTS.find((b) => b.bankName === targetBankName) || BANK_ACCOUNTS[0];
+                    const cleanDigits = account.accountNumber.replace(/[^0-9]/g, '');
+                    return (
+                      <div
+                        data-testid="cart-bank-panel"
+                        className="p-3.5 rounded-2xl bg-blue-50/90 border border-blue-200 space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <span
+                              className={`inline-block text-[10px] font-headline font-extrabold text-white px-2 py-0.5 rounded-md ${account.badgeColor}`}
+                            >
+                              BANK {account.bankName}
+                            </span>
+                            <p className="font-mono-nums font-black text-base text-[#311309] tracking-wider mt-1">
+                              {account.accountNumber}
+                            </p>
+                            <p className="text-[11px] font-semibold text-[#5C4033]">
+                              {account.accountHolder}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard?.writeText(cleanDigits).catch(() => {});
+                              setCopiedBank(true);
+                              setTimeout(() => setCopiedBank(false), 3000);
+                            }}
+                            className="btn-press py-1.5 px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-[11px] font-headline font-bold shrink-0 cursor-pointer"
+                          >
+                            {copiedBank ? 'Tersalin ✓' : 'Salin Rek'}
+                          </button>
+                        </div>
+                        <div className="pt-1.5 border-t border-blue-200/70 flex items-center justify-between text-[11px]">
+                          <span className="text-blue-900 font-medium">Total Transfer:</span>
+                          <span className="font-headline font-black text-[#311309] font-mono-nums">
+                            {formatRupiah(totals.totalPrice)}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {paymentMethod === 'Tunai di Outlet' && (
+                    <div
+                      data-testid="cart-cash-panel"
+                      className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-[#5C4033] flex items-center gap-2"
+                    >
+                      <span className="material-symbols-outlined text-base text-[#EA580C]">payments</span>
+                      <span>Pembayaran tunai dilakukan saat pesanan diambil atau diterima.</span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
