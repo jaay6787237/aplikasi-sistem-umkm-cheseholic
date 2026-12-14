@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Product, Outlet } from '../utils/orderCalculator';
 import { VariantStock, StockDispatchLog, DispatchStatus } from '../utils/inventoryManager';
-import { DirectOrder, OrderStatus } from '../utils/orderManager';
+import { DirectOrder, OrderStatus, StockLogEntry } from '../utils/orderManager';
 import { BRANCH_OPTIONS, normalizeBranchId } from '../utils/branchFilter';
 import { AppNavTab, mapPostLoginTab } from '../utils/authGuard';
 import { AuthUserSession, LoginScreen } from './LoginScreen';
@@ -19,9 +19,21 @@ interface AdminStaffPortalProps {
   openLoginModal: () => void;
   orders: DirectOrder[];
   onUpdateOrderStatus: (orderId: string, newStatus: OrderStatus) => void;
+  onOrderVerified?: (payload: {
+    order: DirectOrder;
+    inventory?: Record<string, Record<string, VariantStock>>;
+    stockLogs?: StockLogEntry[];
+  }) => void;
   inventoryState: Record<string, Record<string, VariantStock>>;
   onUpdateStock: (outletId: string, productId: string, newStock: number) => void;
+  onRestockInventory?: (
+    outletId: string,
+    productId: string,
+    quantity: number,
+    note?: string
+  ) => Promise<{ success: boolean; error?: string; message?: string }>;
   dispatchLogs: StockDispatchLog[];
+  stockLogs?: StockLogEntry[];
   onAddDispatchLog: (newLog: StockDispatchLog) => void;
   onUpdateCourierStatus: (
     logId: string,
@@ -48,9 +60,12 @@ export function AdminStaffPortal({
   openLoginModal,
   orders,
   onUpdateOrderStatus,
+  onOrderVerified,
   inventoryState,
   onUpdateStock,
+  onRestockInventory,
   dispatchLogs,
+  stockLogs = [],
   onAddDispatchLog,
   onUpdateCourierStatus,
   onNavigateToTab,
@@ -293,6 +308,8 @@ export function AdminStaffPortal({
               inventoryState={inventoryState}
               dispatchLogs={dispatchLogs}
               orders={orders}
+              stockLogs={stockLogs}
+              onRestockInventory={onRestockInventory}
             />
           )}
 
@@ -311,9 +328,11 @@ export function AdminStaffPortal({
               activeBranchId={activeBranchId}
               orders={orders}
               onUpdateOrderStatus={onUpdateOrderStatus}
+              onOrderVerified={onOrderVerified}
               inventoryState={inventoryState}
               onUpdateStock={onUpdateStock}
               dispatchLogs={dispatchLogs}
+              stockLogs={stockLogs}
               onConfirmStockReceived={onUpdateCourierStatus}
               readOnlyMonitoring={isAdminPusat}
             />

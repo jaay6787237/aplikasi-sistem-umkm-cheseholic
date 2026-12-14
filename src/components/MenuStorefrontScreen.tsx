@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
 import { Product, Outlet } from '../utils/orderCalculator';
+import { VariantStock } from '../utils/inventoryManager';
+import { BRANCH_OPTIONS, normalizeBranchId, findOutletByBranchId } from '../utils/branchFilter';
+import { getBranchCode } from '../utils/orderManager';
 import { DessertImage } from './DessertImage';
 import { HalalIndonesiaLogo } from './HalalIndonesiaLogo';
 import { useParallax } from '../hooks/useParallax';
@@ -9,6 +12,9 @@ interface MenuStorefrontScreenProps {
   outlets: Outlet[];
   cart: Record<string, number>;
   updateQty: (productId: string, delta: number) => void;
+  selectedOutletId: string;
+  setSelectedOutletId: (id: string) => void;
+  inventoryState: Record<string, Record<string, VariantStock>>;
   onOpenCheckoutDrawer: () => void;
   onGoToCabang: () => void;
   onGoToAdmin: () => void;
@@ -21,6 +27,9 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
   outlets,
   cart,
   updateQty,
+  selectedOutletId,
+  setSelectedOutletId,
+  inventoryState,
   onOpenCheckoutDrawer,
   onGoToCabang,
   onGoToAdmin,
@@ -29,6 +38,7 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState<string>('');
+  const [branchPromptHighlight, setBranchPromptHighlight] = useState<boolean>(false);
   const {
     rootRef,
     bandRef,
@@ -36,6 +46,12 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
     handleCardPointerMove,
     handleCardPointerLeave,
   } = useParallax();
+
+  const normalizedOutletId = normalizeBranchId(selectedOutletId);
+  const selectedOutlet = normalizedOutletId
+    ? findOutletByBranchId(outlets, normalizedOutletId)
+    : undefined;
+  const branchStocks = normalizedOutletId ? inventoryState[normalizedOutletId] || {} : {};
 
   const filteredProducts = products.filter((item) => {
     const matchesCategory =
@@ -56,6 +72,13 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
     if (el) el.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const promptBranchSelection = () => {
+    setBranchPromptHighlight(true);
+    const el = document.getElementById('storefront-branch-selector');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => setBranchPromptHighlight(false), 2000);
+  };
+
   const spotlightProducts = products.slice(0, 4);
 
   return (
@@ -65,7 +88,6 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
         data-testid="parallax-hero-stage"
         className="relative w-full bg-[#FFCC00] px-4 sm:px-6 py-10 lg:py-16 border-b border-[#311309]/10 overflow-hidden"
       >
-        {/* Parallax Depth Decorative Shapes (scrolls at different speeds) */}
         <div
           aria-hidden="true"
           className="parallax-layer pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-white/15 blur-xs"
@@ -110,9 +132,9 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
                 className="text-mask-reveal"
                 style={{ '--mask-delay': '140ms' } as React.CSSProperties}
               >
-                Bolu lembut khas Jepang berpadu krim keju kocok dan topping melimpah. Harga rata{' '}
-                <strong className="font-bold text-[#311309]">Rp 25.000</strong> untuk semua 12 varian
-                rasa pilihan.
+                Pilih cabang outlet terdekat, pesan online dalam hitungan detik, dan ambil di lokasi dengan{' '}
+                <strong className="font-bold text-[#311309]">Kode Pesanan Unik</strong>. Harga rata{' '}
+                <strong className="font-bold text-[#311309]">Rp 25.000</strong> untuk semua 12 varian.
               </span>
             </p>
 
@@ -123,7 +145,7 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
                 onClick={scrollToGrid}
                 className="btn-press inline-flex items-center gap-2 px-6 py-3.5 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded-xl font-headline font-extrabold text-sm sm:text-base shadow-md cursor-pointer whitespace-nowrap shrink-0"
               >
-                <span>Lihat Menu Dessert</span>
+                <span>Pilih Cabang &amp; Menu</span>
                 <span className="material-symbols-outlined text-lg">arrow_downward</span>
               </button>
 
@@ -168,7 +190,7 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
             </div>
           </div>
 
-          {/* Focused Single Hero Photography Card with 3D Interactive Tilt + Parallax Layers */}
+          {/* Focused Single Hero Photography Card */}
           <div className="lg:col-span-5 flex justify-center lg:justify-end">
             <div
               ref={tiltCardRef}
@@ -176,7 +198,6 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
               onMouseLeave={handleCardPointerLeave}
               className="parallax-card-3d relative w-full max-w-md bg-white rounded-3xl p-3.5 shadow-xl border border-[#311309]/10 group"
             >
-              {/* Floating secondary flavor preview badge with parallax lift */}
               <div
                 className="parallax-layer hidden sm:block absolute -top-5 -right-5 z-20 w-20 h-20 rounded-2xl overflow-hidden border-4 border-white shadow-lg rotate-6 pointer-events-none"
                 style={{ transform: 'translate3d(0, calc(var(--parallax-fast, 0px) * -0.4), 0) rotate(6deg)' }}
@@ -215,7 +236,6 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
                 </span>
               </div>
 
-              {/* Floating Craft Badge Bottom-Left */}
               <div
                 className="parallax-layer hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#311309] text-[#FFCC00] text-xs font-headline font-bold shadow-lg absolute -bottom-4 -left-4 pointer-events-none"
                 style={{ transform: 'translate3d(0, calc(var(--parallax-medium, 0px) * -0.35), 0)' }}
@@ -228,15 +248,107 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
         </div>
       </section>
 
-      {/* E-COMMERCE DESSERT CATALOG GRID */}
+      {/* E-COMMERCE DESSERT CATALOG + MANDATORY BRANCH OUTLET SELECTION */}
       <section id="dessert-catalog" className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-10 flex-1">
         <div className="flex flex-col gap-6">
+          {/* STEP 1: CABANG OUTLET TUJUAN SELECTOR */}
+          <div
+            id="storefront-branch-selector"
+            data-testid="storefront-branch-selector"
+            className={`bg-white rounded-3xl p-5 sm:p-6 border-2 shadow-sm transition-all ${
+              branchPromptHighlight
+                ? 'border-[#EA580C] ring-4 ring-[#EA580C]/25'
+                : !normalizedOutletId
+                ? 'border-[#311309]/25'
+                : 'border-[#311309]/15'
+            }`}
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#311309]/10">
+              <div>
+                <span className="font-headline font-extrabold text-[11px] uppercase tracking-widest text-[#EA580C] block">
+                  LANGKAH 1 · WAJIB PILIH OUTLET TUJUAN
+                </span>
+                <h2 className="font-headline font-black text-lg sm:text-xl text-[#311309]">
+                  {selectedOutlet
+                    ? `Stok Live: ${selectedOutlet.name} (${getBranchCode(selectedOutlet.id)})`
+                    : 'Pilih Cabang Outlet Cheeseholic Tujuan Anda'}
+                </h2>
+                <p className="font-body text-xs text-[#5C4033] mt-0.5">
+                  {selectedOutlet
+                    ? `${selectedOutlet.address} · Jam buka ${selectedOutlet.hours}. Ketersediaan menu di bawah menyesuaikan stok outlet ini secara real-time.`
+                    : 'Stok varian cheesecake berbeda di setiap cabang. Pilih salah satu cabang di bawah sebelum memilih menu.'}
+                </p>
+              </div>
+              {selectedOutlet && (
+                <button
+                  type="button"
+                  onClick={onOpenCheckoutDrawer}
+                  className="btn-press inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#311309] text-[#FFCC00] rounded-xl font-headline font-bold text-xs shrink-0 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-base">shopping_bag</span>
+                  <span>Lanjut Checkout</span>
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 pt-4">
+              {BRANCH_OPTIONS.map((branch) => {
+                const isSelected = normalizedOutletId === branch.id;
+                const branchInv = inventoryState[branch.id] || {};
+                const totalBoxes = Object.values(branchInv).reduce((sum, v) => sum + v.stock, 0);
+                const code = getBranchCode(branch.id);
+                return (
+                  <button
+                    key={branch.id}
+                    type="button"
+                    data-testid={`storefront-branch-btn-${branch.id}`}
+                    onClick={() => setSelectedOutletId(branch.id)}
+                    className={`btn-press p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between gap-1.5 ${
+                      isSelected
+                        ? 'bg-[#311309] text-white border-[#311309] shadow-md'
+                        : 'bg-[#FFFDF5] text-[#311309] border-[#311309]/10 hover:border-[#EA580C]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`font-mono-nums text-[11px] font-black px-2 py-0.5 rounded-md ${
+                          isSelected
+                            ? 'bg-[#FFCC00] text-[#311309]'
+                            : 'bg-[#FFF8E1] text-[#311309] border border-[#311309]/10'
+                        }`}
+                      >
+                        {code}
+                      </span>
+                      {isSelected && (
+                        <span className="material-symbols-outlined text-[#FFCC00] text-lg">
+                          check_circle
+                        </span>
+                      )}
+                    </div>
+                    <div>
+                      <span className="font-headline font-extrabold text-sm block leading-tight">
+                        {branch.shortName}
+                      </span>
+                      <span
+                        className={`font-mono-nums text-[11px] font-semibold block mt-0.5 ${
+                          isSelected ? 'text-[#FFCC00]/90' : 'text-[#5C4033]'
+                        }`}
+                      >
+                        Total {totalBoxes} box siap
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Header & Search */}
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
               <span className="text-mask-wrap">
                 <span className="text-mask-reveal font-headline font-bold text-xs uppercase tracking-widest text-[#311309]/70">
-                  ETALASE RESMI CHEESEHOLIC
+                  LANGKAH 2 · ETALASE RESMI CHEESEHOLIC
                 </span>
               </span>
               <h2 className="text-mask-wrap font-headline font-black text-2xl sm:text-3xl text-[#311309] tracking-tight mt-0.5">
@@ -330,18 +442,29 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
             </div>
           ) : (
             <div
-              key={selectedCategory}
+              key={`${selectedCategory}-${normalizedOutletId || 'none'}`}
               className="page-transition-enter grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
             >
               {filteredProducts.map((product, idx) => {
                 const currentQty = cart[product.id] || 0;
+                const stockSlot = normalizedOutletId ? branchStocks[product.id] : undefined;
+                const availableStock = stockSlot ? stockSlot.stock : 0;
+                const threshold = stockSlot ? stockSlot.minAlertThreshold : 5;
+                const isOutOfStock = Boolean(normalizedOutletId && availableStock <= 0);
+                const isLowStock = Boolean(
+                  normalizedOutletId && availableStock > 0 && availableStock <= threshold
+                );
                 const parallaxRate = idx % 2 === 0 ? -0.14 : -0.22;
+
                 return (
                   <article
                     key={product.id}
-                    className="card-interactive flex flex-col bg-white rounded-2xl overflow-hidden shadow-xs border border-[#311309]/10 group"
+                    data-testid={`product-card-${product.id}`}
+                    className={`card-interactive flex flex-col bg-white rounded-2xl overflow-hidden shadow-xs border border-[#311309]/10 group ${
+                      isOutOfStock ? 'opacity-75' : ''
+                    }`}
                   >
-                    {/* Crisp 4:3 Dessert Photography with subtle parallax depth */}
+                    {/* Crisp 4:3 Dessert Photography */}
                     <div className="relative aspect-[4/3] bg-[#FFF8E1] overflow-hidden">
                       <DessertImage
                         src={product.image}
@@ -361,11 +484,34 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
                     {/* Card Details */}
                     <div className="p-4 flex flex-col justify-between flex-grow gap-3">
                       <div>
-                        <h3 className="font-headline font-extrabold text-base sm:text-lg text-[#311309] leading-tight">
-                          {product.name}
-                        </h3>
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="font-headline font-extrabold text-base sm:text-lg text-[#311309] leading-tight">
+                            {product.name}
+                          </h3>
+                        </div>
                         <p className="font-body text-xs text-[#5C4033] mt-1 line-clamp-2 leading-relaxed">
                           {product.subtitle}
+                        </p>
+                        {/* Clean inline stock state for chosen branch */}
+                        <p
+                          data-testid={`product-stock-${product.id}`}
+                          className={`font-mono-nums text-xs font-bold mt-2 ${
+                            !normalizedOutletId
+                              ? 'text-[#5C4033]/75'
+                              : isOutOfStock
+                              ? 'text-rose-700'
+                              : isLowStock
+                              ? 'text-[#B45309]'
+                              : 'text-emerald-700'
+                          }`}
+                        >
+                          {!normalizedOutletId
+                            ? 'Pilih cabang untuk lihat stok'
+                            : isOutOfStock
+                            ? 'Stok Habis di Cabang Ini'
+                            : isLowStock
+                            ? `Menipis · Sisa ${availableStock} box`
+                            : `Stok Cabang: ${availableStock} box`}
                         </p>
                       </div>
 
@@ -374,9 +520,23 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
                           Rp 25.000
                         </span>
 
-                        {currentQty === 0 ? (
+                        {!normalizedOutletId ? (
                           <button
                             type="button"
+                            onClick={promptBranchSelection}
+                            className="btn-press inline-flex items-center gap-1 px-3 py-2 bg-[#FFF8E1] hover:bg-[#FFCC00] text-[#311309] border border-[#311309]/20 rounded-xl font-headline font-bold text-xs cursor-pointer whitespace-nowrap shrink-0"
+                          >
+                            <span className="material-symbols-outlined text-sm">storefront</span>
+                            <span>Pilih Cabang</span>
+                          </button>
+                        ) : isOutOfStock ? (
+                          <span className="px-3 py-2 bg-stone-200 text-stone-600 rounded-xl font-headline font-bold text-xs whitespace-nowrap shrink-0">
+                            Habis
+                          </span>
+                        ) : currentQty === 0 ? (
+                          <button
+                            type="button"
+                            data-testid={`add-product-${product.id}`}
                             onClick={() => updateQty(product.id, 1)}
                             className="btn-press inline-flex items-center gap-1 px-3.5 py-2 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded-xl font-headline font-bold text-xs cursor-pointer shadow-xs whitespace-nowrap shrink-0"
                           >
@@ -398,8 +558,9 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
                             </span>
                             <button
                               type="button"
+                              disabled={currentQty >= availableStock}
                               onClick={() => updateQty(product.id, 1)}
-                              className="btn-press w-6 h-6 rounded-lg bg-[#EA580C] text-white flex items-center justify-center text-sm font-bold shadow-xs cursor-pointer"
+                              className="btn-press w-6 h-6 rounded-lg bg-[#EA580C] disabled:opacity-40 text-white flex items-center justify-center text-sm font-bold shadow-xs cursor-pointer"
                               aria-label={`Tambah ${product.name}`}
                             >
                               +
@@ -422,7 +583,6 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
         data-testid="parallax-craft-band"
         className="relative w-full bg-[#311309] text-white py-14 px-4 sm:px-6 overflow-hidden border-t border-[#311309]"
       >
-        {/* Parallax Ambient Blurs */}
         <div
           aria-hidden="true"
           className="parallax-layer pointer-events-none absolute -top-20 right-10 w-64 h-64 rounded-full bg-[#EA580C]/20"
@@ -470,7 +630,6 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
             </div>
           </div>
 
-          {/* Scroll-Synchronized Gliding Dessert Strip */}
           <div className="lg:col-span-7 overflow-hidden rounded-2xl border border-white/10 bg-[#3B190D] p-4">
             <div
               className="parallax-layer grid grid-cols-2 sm:grid-cols-4 gap-3"
@@ -513,7 +672,6 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
       <footer className="no-print bg-[#311309] text-white pt-10 pb-24 lg:pb-10 px-4 sm:px-6 border-t-2 border-[#EA580C]">
         <div className="max-w-7xl mx-auto flex flex-col gap-8">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 items-start">
-            {/* Brand Summary */}
             <div className="flex flex-col gap-2.5">
               <span className="font-headline font-black text-xl text-[#FFCC00] tracking-tight">
                 CHEESEHOLIC
@@ -524,7 +682,6 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
               </p>
             </div>
 
-            {/* Branches */}
             <div className="flex flex-col gap-2">
               <h4 className="font-headline font-bold text-sm text-[#FFCC00]">
                 5 Cabang Aktif
@@ -538,7 +695,6 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
               </ul>
             </div>
 
-            {/* Quick Links */}
             <div className="flex flex-col gap-2.5">
               <h4 className="font-headline font-bold text-sm text-[#FFCC00]">
                 Aksi Cepat
@@ -570,7 +726,6 @@ export const MenuStorefrontScreen: React.FC<MenuStorefrontScreenProps> = ({
               </div>
             </div>
 
-            {/* Halal Indonesia Certification Logo */}
             <div className="flex flex-col gap-2">
               <h4 className="font-headline font-bold text-sm text-[#FFCC00]">
                 Sertifikasi Resmi

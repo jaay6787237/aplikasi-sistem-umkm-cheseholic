@@ -18,7 +18,7 @@ import { SyncStatusModal } from './components/SyncStatusModal';
 import { CHEESEHOLIC_PRODUCTS, CHEESEHOLIC_OUTLETS } from './data/cheeseholicData';
 import { calculateOrderTotals } from './utils/orderCalculator';
 import { VariantStock, StockDispatchLog, DispatchStatus, dispatchStockTransfer } from './utils/inventoryManager';
-import { DirectOrder, OrderStatus } from './utils/orderManager';
+import { DirectOrder, OrderStatus, StockLogEntry, isOrderPendingVerification } from './utils/orderManager';
 import { matchesBranch } from './utils/branchFilter';
 import { canViewAdminDashboard, mapPostLoginTab, shouldNotifyStaffArrival } from './utils/authGuard';
 import { AuthUserSession } from './components/LoginScreen';
@@ -28,6 +28,7 @@ import {
   createRemoteOrder,
   updateRemoteOrderStatus,
   updateRemoteStock,
+  restockRemoteInventory,
   createRemoteDispatch,
   updateRemoteCourierStatus,
   loadLocalCache,
@@ -59,6 +60,7 @@ export default function App() {
   const [orders, setOrders] = useState<DirectOrder[]>(initialCache.orders);
   const [inventoryState, setInventoryState] = useState<Record<string, Record<string, VariantStock>>>(initialCache.inventory);
   const [dispatchLogs, setDispatchLogs] = useState<StockDispatchLog[]>(initialCache.dispatchLogs);
+  const [stockLogs, setStockLogs] = useState<StockLogEntry[]>(initialCache.stockLogs || []);
 
   // Sync state
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('connected');
@@ -69,7 +71,7 @@ export default function App() {
 
   // Customer cart state
   const [cart, setCart] = useState<Record<string, number>>({
-    'lotus-biscoff': 2,
+    'lotus-biscoff': 1,
     'choco-cheese': 1,
   });
 
@@ -169,6 +171,7 @@ export default function App() {
         setOrders(remoteData.orders);
         setInventoryState(remoteData.inventory);
         setDispatchLogs(remoteData.dispatchLogs);
+        setStockLogs(remoteData.stockLogs || []);
         saveLocalCache(remoteData);
 
         if (isManual) {
@@ -228,46 +231,106 @@ export default function App() {
     return () => clearInterval(interval);
   }, [syncWithDatabase]);
 
-  // Handlers for Direct Orders & Stock Deduction
-  const handleOrderCreated = async (newOrder: DirectOrder) => {
+  // Handlers for Direct Orders (PENDING_VERIFICATION — stock deducted only upon outlet verification)
+  const handleOrderCreated = async (newOrder: DirectOrder): Promise<DirectOrder | null> => {
     mutationEpochRef.current += 1;
-    sounds.playSuccess();
     setOrders((prev) => [newOrder, ...prev]);
 
-    // Optimistically deduct local stock
-    setInventoryState((prev) => {
-      const copy = JSON.parse(JSON.stringify(prev));
-      const outletStocks = copy[newOrder.outletId];
-      if (outletStocks) {
-        newOrder.items.forEach((item) => {
-          if (outletStocks[item.productId]) {
-            outletStocks[item.productId].stock = Math.max(0, outletStocks[item.productId].stock - item.qty);
-          }
-        });
-      }
-      return copy;
-    });
+    // Persist to Server Database API
+    const res = await createRemoteOrder(newOrder);
+    if (!res.success && res.error) {
+      setOrders((prev) => prev.filter((o) => o.id !== newOrder.id));
+      throw new Error(res.error);
+    }
 
+    const finalOrder = res.order || newOrder;
+    if (res.order) {
+      setOrders((prev) => prev.map((o) => (o.id === newOrder.id ? finalOrder : o)));
+    }
+    if (res.inventory) {
+      setInventoryState(res.inventory);
+    }
+
+    sounds.playSuccess();
     addToast(
       'Pesanan Berhasil Dibuat!',
-      `Nomor Pesanan: ${newOrder.id} • Diteruskan ke Kasir ${newOrder.outletName}`,
+      `Kode Pesanan: ${finalOrder.orderCode || finalOrder.id} • Menunggu Verifikasi ${finalOrder.outletName}`,
       'success'
     );
 
     // Persist to Cloud Firestore Database
-    saveOrderToFirestore(newOrder).catch((e) => console.warn('[Firestore] Order save:', e));
-
-    // Persist to Server Database API
-    const res = await createRemoteOrder(newOrder);
-    if (res.success && res.inventory) {
-      setInventoryState(res.inventory);
-      if (res.inventory[newOrder.outletId]) {
-        saveInventoryToFirestore(newOrder.outletId, res.inventory[newOrder.outletId]).catch((e) =>
-          console.warn('[Firestore] Inv sync:', e)
-        );
-      }
-    }
+    saveOrderToFirestore(finalOrder).catch((e) => console.warn('[Firestore] Order save:', e));
+    return finalOrder;
   };
+
+  const handleOrderVerified = useCallback(
+    (payload: {
+      order: DirectOrder;
+      inventory?: Record<string, Record<string, VariantStock>>;
+      stockLogs?: StockLogEntry[];
+    }) => {
+      mutationEpochRef.current += 1;
+      sounds.playSuccess();
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === payload.order.id || (o.orderCode && o.orderCode === payload.order.orderCode)
+            ? payload.order
+            : o
+        )
+      );
+      if (payload.inventory) {
+        setInventoryState(payload.inventory);
+        const targetInv = payload.inventory[payload.order.outletId];
+        if (targetInv) {
+          saveInventoryToFirestore(payload.order.outletId, targetInv).catch((e) =>
+            console.warn('[Firestore] Verified inv sync:', e)
+          );
+        }
+      }
+      if (payload.stockLogs) {
+        setStockLogs(payload.stockLogs);
+      }
+      updateOrderStatusInFirestore(payload.order.id, payload.order.status, payload.order).catch((e) =>
+        console.warn('[Firestore] Verified order sync:', e)
+      );
+      addToast(
+        'Pesanan Diverifikasi',
+        `Kode ${payload.order.orderCode || payload.order.id} selesai & stok ${payload.order.outletName} otomatis terpotong.`,
+        'success'
+      );
+    },
+    [addToast]
+  );
+
+  const handleRestockInventory = useCallback(
+    async (outletId: string, productId: string, quantity: number, note?: string) => {
+      mutationEpochRef.current += 1;
+      sounds.playSuccess();
+      const res = await restockRemoteInventory(outletId, productId, quantity, note);
+      if (!res.success) {
+        addToast('Gagal Restok', res.error || 'Tidak dapat memproses restok.', 'info');
+        return { success: false, error: res.error };
+      }
+      if (res.inventory) {
+        setInventoryState(res.inventory);
+        if (res.inventory[outletId]) {
+          saveInventoryToFirestore(outletId, res.inventory[outletId]).catch((e) =>
+            console.warn('[Firestore] Restock sync:', e)
+          );
+        }
+      }
+      if (res.stockLogs) {
+        setStockLogs(res.stockLogs);
+      }
+      addToast(
+        'Restok Berhasil',
+        res.message || `+${quantity} box ditambahkan ke stok cabang.`,
+        'success'
+      );
+      return { success: true, message: res.message };
+    },
+    [addToast]
+  );
 
   const handleUpdateOrderStatus = async (orderId: string, newStatus: OrderStatus) => {
     mutationEpochRef.current += 1;
@@ -471,7 +534,7 @@ export default function App() {
   ) || CHEESEHOLIC_OUTLETS[0];
 
   const unreadOrdersForOutlet = orders.filter(
-    (o) => matchesBranch(o.outletId, currentOutlet.id) && o.status === 'Baru'
+    (o) => matchesBranch(o.outletId, currentOutlet.id) && isOrderPendingVerification(o.status)
   ).length;
 
   return (
@@ -505,6 +568,9 @@ export default function App() {
               outlets={CHEESEHOLIC_OUTLETS}
               cart={cart}
               updateQty={updateQty}
+              selectedOutletId={selectedOutletId}
+              setSelectedOutletId={setSelectedOutletId}
+              inventoryState={inventoryState}
               onOpenCheckoutDrawer={() => setIsCartModalOpen(true)}
               onGoToCabang={() => setActiveTab('cabang')}
               onGoToAdmin={() => handleTabChange('staff-portal')}
@@ -560,9 +626,12 @@ export default function App() {
               openLoginModal={() => setIsLoginModalOpen(true)}
               orders={orders}
               onUpdateOrderStatus={handleUpdateOrderStatus}
+              onOrderVerified={handleOrderVerified}
               inventoryState={inventoryState}
               onUpdateStock={handleUpdateStock}
+              onRestockInventory={handleRestockInventory}
               dispatchLogs={dispatchLogs}
+              stockLogs={stockLogs}
               onAddDispatchLog={handleAddDispatchLog}
               onUpdateCourierStatus={handleUpdateCourierStatus}
               onNavigateToTab={(tab) => handleTabChange(tab as NavTab)}
@@ -582,6 +651,7 @@ export default function App() {
         outlets={CHEESEHOLIC_OUTLETS}
         selectedOutletId={selectedOutletId}
         setSelectedOutletId={setSelectedOutletId}
+        inventoryState={inventoryState}
         updateQty={updateQty}
         clearCart={clearCart}
         onOrderCreated={handleOrderCreated}

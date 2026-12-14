@@ -18,9 +18,10 @@ export function isPostgresConfigured(): boolean {
 
 export const createPool = () => {
   if (!global._postgresPool) {
-    const databaseUrl = process.env.DATABASE_URL;
-    const sqlHost = process.env.SQL_HOST;
+    const databaseUrl = process.env.DATABASE_URL?.trim();
+    const sqlHost = process.env.SQL_HOST?.trim();
     const isTcpHost = Boolean(sqlHost && !sqlHost.startsWith('/'));
+    const disableSsl = Boolean(databaseUrl && databaseUrl.includes('sslmode=disable'));
 
     const config: PoolConfig = databaseUrl
       ? {
@@ -31,7 +32,7 @@ export const createPool = () => {
           keepAlive: true,
           keepAliveInitialDelayMillis: 10000,
           allowExitOnIdle: true,
-          ssl: { rejectUnauthorized: false },
+          ssl: disableSsl ? false : { rejectUnauthorized: false },
         }
       : {
           host: sqlHost,
@@ -59,7 +60,7 @@ export const createPool = () => {
   return global._postgresPool;
 };
 
-const pool = createPool();
+export const pool = createPool();
 
 export const db = drizzle(pool, { schema });
 
@@ -70,4 +71,3 @@ export async function closePool(): Promise<void> {
     await active.end().catch(() => {});
   }
 }
-

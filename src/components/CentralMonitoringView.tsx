@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Product, Outlet, formatRupiah } from '../utils/orderCalculator';
 import { VariantStock, StockDispatchLog } from '../utils/inventoryManager';
-import { DirectOrder } from '../utils/orderManager';
-import { BRANCH_OPTIONS, getBranchInventoryRows } from '../utils/branchFilter';
+import { DirectOrder, StockLogEntry, isOrderCancelled } from '../utils/orderManager';
+import { getBranchInventoryRows } from '../utils/branchFilter';
 
 interface CentralMonitoringViewProps {
   products: Product[];
@@ -10,6 +10,13 @@ interface CentralMonitoringViewProps {
   inventoryState: Record<string, Record<string, VariantStock>>;
   dispatchLogs: StockDispatchLog[];
   orders: DirectOrder[];
+  stockLogs?: StockLogEntry[];
+  onRestockInventory?: (
+    outletId: string,
+    productId: string,
+    quantity: number,
+    note?: string
+  ) => Promise<{ success: boolean; error?: string; message?: string }>;
 }
 
 export const CentralMonitoringView: React.FC<CentralMonitoringViewProps> = ({
@@ -18,8 +25,16 @@ export const CentralMonitoringView: React.FC<CentralMonitoringViewProps> = ({
   inventoryState,
   dispatchLogs,
   orders,
+  stockLogs = [],
+  onRestockInventory,
 }) => {
   const [selectedOutletFilter, setSelectedOutletFilter] = useState<string>('all');
+  const [restockOutletId, setRestockOutletId] = useState<string>(outlets[0]?.id || 'kedaton');
+  const [restockProductId, setRestockProductId] = useState<string>(products[0]?.id || 'choco-cheese');
+  const [restockQty, setRestockQty] = useState<number>(10);
+  const [restockNote, setRestockNote] = useState<string>('Restok terpusat Admin Pusat');
+  const [isRestocking, setIsRestocking] = useState<boolean>(false);
+  const [restockStatusMsg, setRestockStatusMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const activeOutlets = selectedOutletFilter === 'all'
     ? outlets
@@ -42,8 +57,31 @@ export const CentralMonitoringView: React.FC<CentralMonitoringViewProps> = ({
   });
 
   const totalBrandRevenue = orders
-    .filter((o) => o.status !== 'Dibatalkan')
+    .filter((o) => !isOrderCancelled(o.status))
     .reduce((sum, o) => sum + o.totalPrice, 0);
+
+  const handleDirectRestock = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onRestockInventory || restockQty <= 0) return;
+    setIsRestocking(true);
+    setRestockStatusMsg(null);
+    try {
+      const res = await onRestockInventory(
+        restockOutletId,
+        restockProductId,
+        restockQty,
+        restockNote.trim() || undefined
+      );
+      setRestockStatusMsg({
+        ok: res.success,
+        text: res.success
+          ? res.message || `Berhasil menambahkan +${restockQty} box ke stok cabang.`
+          : res.error || 'Gagal memproses restok.',
+      });
+    } finally {
+      setIsRestocking(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -258,6 +296,138 @@ export const CentralMonitoringView: React.FC<CentralMonitoringViewProps> = ({
           </table>
         </div>
       </div>
+
+      {/* Admin Pusat Direct Restock Form & Audit Log */}
+      {onRestockInventory && (
+        <div className="bg-white rounded-2xl p-6 border border-[#311309]/10 shadow-xs space-y-4">
+          <div className="pb-3 border-b border-[#311309]/10">
+            <h2 className="font-headline font-black text-lg text-[#311309]">
+              Restok Langsung Stok Cabang (Admin Pusat)
+            </h2>
+            <p className="font-body text-xs text-[#5C4033]">
+              Tambah stok fisik varian cheesecake langsung ke outlet tujuan dan catat otomatis ke log mutasi.
+            </p>
+          </div>
+
+          <form onSubmit={handleDirectRestock} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+            <div className="space-y-1">
+              <label className="block font-headline font-bold text-xs text-[#311309]">
+                Cabang Tujuan
+              </label>
+              <select
+                value={restockOutletId}
+                onChange={(e) => setRestockOutletId(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl border border-[#311309]/15 bg-[#FFFDF7] text-xs font-semibold text-[#311309]"
+              >
+                {outlets.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label className="block font-headline font-bold text-xs text-[#311309]">
+                Varian Cheesecake
+              </label>
+              <select
+                value={restockProductId}
+                onChange={(e) => setRestockProductId(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl border border-[#311309]/15 bg-[#FFFDF7] text-xs font-semibold text-[#311309]"
+              >
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label className="block font-headline font-bold text-xs text-[#311309]">
+                Jumlah (+ Box)
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={200}
+                value={restockQty}
+                onChange={(e) => setRestockQty(Math.max(1, Number(e.target.value) || 1))}
+                className="w-full px-3 py-2.5 rounded-xl border border-[#311309]/15 bg-white text-xs font-mono-nums font-bold text-[#311309]"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block font-headline font-bold text-xs text-[#311309]">
+                Catatan Restok
+              </label>
+              <input
+                type="text"
+                value={restockNote}
+                onChange={(e) => setRestockNote(e.target.value)}
+                placeholder="Batch produksi / catatan"
+                className="w-full px-3 py-2.5 rounded-xl border border-[#311309]/15 bg-white text-xs text-[#311309]"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={isRestocking}
+              className="btn-press py-2.5 px-4 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white font-headline font-extrabold text-xs shadow-sm cursor-pointer disabled:opacity-60"
+            >
+              {isRestocking ? 'Memproses...' : 'Tambah Stok Cabang'}
+            </button>
+          </form>
+
+          {restockStatusMsg && (
+            <div
+              role="status"
+              className={`p-3 rounded-xl border text-xs font-bold ${
+                restockStatusMsg.ok
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  : 'bg-rose-50 border-rose-200 text-rose-800'
+              }`}
+            >
+              {restockStatusMsg.text}
+            </div>
+          )}
+
+          {stockLogs.length > 0 && (
+            <div className="pt-2 border-t border-[#311309]/10 space-y-2">
+              <h3 className="font-headline font-extrabold text-xs uppercase tracking-wider text-[#5C4033]">
+                Log Mutasi Stok Terbaru ({Math.min(stockLogs.length, 6)})
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                {stockLogs.slice(0, 6).map((log) => (
+                  <div
+                    key={String(log.id)}
+                    className="p-2.5 rounded-xl bg-[#FFFDF7] border border-[#311309]/10 flex items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-headline font-bold text-[#311309] truncate">
+                        {log.productName || log.productId} • {log.outletId}
+                      </p>
+                      <p className="text-[11px] text-[#5C4033] truncate">
+                        {log.note || log.reason}
+                      </p>
+                    </div>
+                    <span
+                      className={`font-mono-nums font-black px-2 py-0.5 rounded-md shrink-0 ${
+                        log.changeAmount >= 0
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-amber-100 text-[#311309]'
+                      }`}
+                    >
+                      {log.changeAmount >= 0 ? `+${log.changeAmount}` : log.changeAmount} box
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };

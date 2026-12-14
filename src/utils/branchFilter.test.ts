@@ -40,11 +40,11 @@ test('canCheckoutWithBranch enforces branch selection and non-empty cart', () =>
 test('filterOrdersByBranch returns strictly orders matching the active branch', () => {
   const kedatonOrders = filterOrdersByBranch(INITIAL_DIRECT_ORDERS, 'kedaton');
   assert.equal(kedatonOrders.length, 1);
-  assert.equal(kedatonOrders[0].id, 'CH-8921');
+  assert.equal(kedatonOrders[0].id, 'CH-KDT-8921');
 
   const uinOrders = filterOrdersByBranch(INITIAL_DIRECT_ORDERS, 'uin-sukarame');
   assert.equal(uinOrders.length, 1);
-  assert.equal(uinOrders[0].id, 'CH-8915');
+  assert.equal(uinOrders[0].id, 'CH-UIN-8915');
   assert.ok(matchesBranch('uin', 'uin-sukarame'));
 
   const navaraOrders = filterOrdersByBranch(INITIAL_DIRECT_ORDERS, 'navara');
@@ -126,14 +126,13 @@ test('groupOrdersForKds strictly scopes Kanban columns (To Do, Cooking, Done) to
   assert.equal(kedatonKds.todo.length, 1);
   assert.equal(kedatonKds.cooking.length, 0);
   assert.equal(kedatonKds.done.length, 0);
-  assert.equal(kedatonKds.todo[0].id, 'CH-8921');
+  assert.equal(kedatonKds.todo[0].id, 'CH-KDT-8921');
 
   const pahomanKds = groupOrdersForKds(INITIAL_DIRECT_ORDERS, 'pahoman');
-  assert.equal(pahomanKds.todo.length, 0);
-  assert.equal(pahomanKds.cooking.length, 1);
-  assert.equal(pahomanKds.cooking[0].id, 'CH-8919');
+  assert.equal(pahomanKds.todo.length, 1);
+  assert.equal(pahomanKds.todo[0].id, 'CH-PHM-8919');
 
   const uinKds = groupOrdersForKds(INITIAL_DIRECT_ORDERS, 'uin-sukarame');
-  assert.equal(uinKds.cooking.length, 1);
-  assert.equal(uinKds.cooking[0].id, 'CH-8915');
+  assert.equal(uinKds.done.length, 1);
+  assert.equal(uinKds.done[0].id, 'CH-UIN-8915');
 });

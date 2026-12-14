@@ -3,10 +3,10 @@
  * Authenticates each of the 5 outlet branches, central kitchen, and management admin via server-side API.
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Outlet } from '../utils/orderCalculator';
 import { CHEESEHOLIC_ACCOUNTS } from '../data/userAccounts';
-import { loginStaffAccount, logoutStaffAccount } from '../services/apiSync';
+import { loginStaffAccount, logoutStaffAccount, warmupAuthServer } from '../services/apiSync';
 
 export interface AuthUserSession {
   username: string;
@@ -36,6 +36,12 @@ export function LoginScreen({
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!currentSession) {
+      void warmupAuthServer();
+    }
+  }, [currentSession]);
 
   const handleFormLogin = async (e: React.FormEvent) => {
     e.preventDefault();

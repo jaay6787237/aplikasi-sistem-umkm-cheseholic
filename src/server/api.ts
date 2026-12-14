@@ -1,6 +1,6 @@
 /**
  * Express API Router for Cheeseholic Fullstack & Vercel
- * Validates API Key & Firebase Auth for data integrity across Cloud SQL / Neon PostgreSQL.
+ * Connects real-time with Neon PostgreSQL / Cloud SQL via DATABASE_URL / pool.
  */
 
 import express, { type Request, type Response, type NextFunction } from 'express';
@@ -8,6 +8,8 @@ import {
   initDatabase,
   getDatabase,
   addOrder,
+  lookupOrderVerificationInMemory,
+  verifyOrderInMemory,
   updateOrderStatus,
   updateStock,
   addDispatchLog,
@@ -16,14 +18,20 @@ import {
 } from './db.ts';
 import { isPostgresConfigured } from '../db/index.ts';
 import {
+  OrderStockConflictError,
+  authenticateStaffFromPg,
+  completeOrderVerificationInPg,
+  createDispatchInPg,
+  createOrderInPg,
   getFullStateFromPg,
   getInventoryMapFromPg,
-  createOrderInPg,
+  getStockLogsFromPg,
+  lookupOrderVerificationInPg,
+  resetSeedInPg,
+  restockOutletInPg,
+  updateDispatchStatusInPg,
   updateOrderStatusInPg,
   updateStockInPg,
-  createDispatchInPg,
-  updateDispatchStatusInPg,
-  resetSeedInPg,
 } from '../db/cheeseholicRepo.ts';
 import { getOrCreateUser, getUsers } from '../db/users.ts';
 import { requireAuth, type AuthRequest } from '../middleware/auth.ts';
@@ -34,6 +42,7 @@ import {
   requireStaffAuth,
   type StaffAuthenticatedRequest,
 } from './staffAuth.ts';
+import { normalizeBranchId } from '../utils/branchFilter.ts';
 
 export const apiRouter = express.Router();
 
@@ -69,8 +78,8 @@ export function verifyApiKey(req: Request, res: Response, next: NextFunction): v
   });
 }
 
-// 0. Enterprise Staff Authentication (Per-Outlet & Central Kitchen)
-apiRouter.post('/auth/login', (req: Request, res: Response) => {
+// 0. Enterprise Staff Authentication (Per-Outlet, Dapur Pusat & Admin Pusat)
+apiRouter.post('/auth/login', async (req: Request, res: Response) => {
   const username = typeof req.body?.username === 'string' ? req.body.username : '';
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
 
@@ -81,11 +90,28 @@ apiRouter.post('/auth/login', (req: Request, res: Response) => {
     });
   }
 
-  const account = authenticateStaffCredentials(username, password);
+  let account = null;
+  if (isPostgresConfigured()) {
+    try {
+      account = await authenticateStaffFromPg(username, password);
+    } catch (err: unknown) {
+      const dbErrorDetail = err instanceof Error ? err.message : String(err);
+      console.error('[Auth] PostgreSQL authentication error:', dbErrorDetail);
+      return res.status(500).json({
+        success: false,
+        code: 'DATABASE_ERROR',
+        error: `Koneksi database gagal: ${dbErrorDetail}`,
+      });
+    }
+  } else {
+    account = authenticateStaffCredentials(username, password);
+  }
+
   if (!account) {
     return res.status(401).json({
       success: false,
-      error: 'Username atau password tidak valid. Periksa kembali kredensial cabang/dapur Anda.',
+      code: 'INVALID_CREDENTIALS',
+      error: 'Username atau password salah. Periksa kembali kredensial cabang, dapur, atau pusat Anda.',
     });
   }
 
@@ -148,7 +174,7 @@ apiRouter.get('/health', async (_req: Request, res: Response) => {
   }
 });
 
-// 2. Full Database Sync for Outlets, Kitchen, and Staff
+// 2. Full Database Sync for Storefront, Outlets, Kitchen, and Admin
 apiRouter.get('/sync', verifyApiKey, async (_req: Request, res: Response) => {
   try {
     if (isPostgresConfigured()) {
@@ -163,6 +189,7 @@ apiRouter.get('/sync', verifyApiKey, async (_req: Request, res: Response) => {
         orders: db.orders,
         inventory: db.inventory,
         dispatchLogs: db.dispatchLogs,
+        stockLogs: db.stockLogs,
         lastUpdated: db.lastUpdated,
         version: db.version,
       },
@@ -176,6 +203,7 @@ apiRouter.get('/sync', verifyApiKey, async (_req: Request, res: Response) => {
         orders: db.orders,
         inventory: db.inventory,
         dispatchLogs: db.dispatchLogs,
+        stockLogs: db.stockLogs,
         lastUpdated: db.lastUpdated,
         version: db.version,
       },
@@ -183,44 +211,170 @@ apiRouter.get('/sync', verifyApiKey, async (_req: Request, res: Response) => {
   }
 });
 
-// 3. Create Direct Order (Customer -> Outlet)
+// 3. Create Customer Order (Status: PENDING_VERIFICATION, generates CH-<BRANCH>-XXXX)
 apiRouter.post('/orders', verifyApiKey, async (req: Request, res: Response) => {
   const orderData = req.body;
-  if (!orderData || !orderData.outletId || !orderData.items) {
-    return res.status(400).json({ success: false, error: 'Data pesanan tidak lengkap' });
+  if (!orderData || !orderData.outletId || !Array.isArray(orderData.items) || orderData.items.length === 0) {
+    return res.status(400).json({ success: false, error: 'Data pesanan atau cabang outlet tidak lengkap.' });
   }
+
+  const normalizedOrder = {
+    ...orderData,
+    status: 'PENDING_VERIFICATION',
+  };
 
   try {
     if (isPostgresConfigured()) {
-      const result = await createOrderInPg(orderData);
+      const result = await createOrderInPg(normalizedOrder);
       return res.status(201).json({
         success: true,
-        message: `Pesanan ${result.order.id} berhasil dicatat & stok cabang dikurangi otomatis.`,
+        message: `Pesanan ${result.order.orderCode || result.order.id} berhasil dicatat dengan status Menunggu Verifikasi Outlet.`,
         order: result.order,
         inventory: result.inventory,
       });
     }
 
-    const result = addOrder(orderData);
+    const result = addOrder(normalizedOrder);
     return res.status(201).json({
       success: true,
-      message: `Pesanan ${result.order.id} berhasil dicatat & stok cabang dikurangi otomatis.`,
+      message: `Pesanan ${result.order.orderCode || result.order.id} berhasil dicatat.`,
       order: result.order,
       inventory: result.inventory,
     });
   } catch (error: unknown) {
+    if (error instanceof OrderStockConflictError) {
+      return res.status(409).json({ success: false, error: error.message });
+    }
     console.error('Order creation failed:', error);
-    const fallback = addOrder(orderData);
+    const fallback = addOrder(normalizedOrder);
     return res.status(201).json({
       success: true,
-      message: `Pesanan ${fallback.order.id} dicatat.`,
+      message: `Pesanan ${fallback.order.orderCode || fallback.order.id} dicatat.`,
       order: fallback.order,
       inventory: fallback.inventory,
     });
   }
 });
 
-// 4. Update Order Status (Baru -> Diproses -> Siap -> Selesai)
+// 3b. Fast Code Lookup for Outlet Verification (GET /api/orders/verify?code=...)
+apiRouter.get('/orders/verify', verifyApiKey, requireStaffAuth, async (req: StaffAuthenticatedRequest, res: Response) => {
+  const code = typeof req.query.code === 'string' ? req.query.code : '';
+  const staff = req.staff!;
+
+  if (staff.role === 'kitchen') {
+    return res.status(403).json({
+      success: false,
+      error: 'Akses verifikasi kode pesanan khusus untuk Pegawai Outlet atau Admin Pusat.',
+    });
+  }
+
+  // Strict Branch-Scoped Security:
+  // Outlet staff is strictly locked to session.outletId; never trusts client-supplied outletId.
+  const queryOutletId = typeof req.query.outletId === 'string' ? req.query.outletId : '';
+  const scopedOutletId =
+    staff.role === 'outlet'
+      ? normalizeBranchId(staff.outletId || '')
+      : normalizeBranchId(queryOutletId || staff.outletId || 'kedaton');
+
+  if (!scopedOutletId) {
+    return res.status(403).json({
+      success: false,
+      error: 'Akun pegawai belum terhubung ke cabang outlet mana pun.',
+    });
+  }
+
+  try {
+    const verification = isPostgresConfigured()
+      ? await lookupOrderVerificationInPg(code, scopedOutletId)
+      : lookupOrderVerificationInMemory(code, scopedOutletId);
+
+    return res.json({
+      success: true,
+      verification,
+    });
+  } catch (error) {
+    console.error('Order code verification lookup failed:', error);
+    return res.status(500).json({
+      success: false,
+      error: 'Gagal mencari kode pesanan di database.',
+    });
+  }
+});
+
+// 3c. Atomic Verification & Completion (POST /api/orders/verify & PATCH /api/orders/:code/verify)
+async function handleVerifyAndCompleteOrder(req: StaffAuthenticatedRequest, res: Response) {
+  const staff = req.staff!;
+  const rawCode =
+    (typeof req.body?.code === 'string' && req.body.code) ||
+    (typeof req.params?.code === 'string' && req.params.code) ||
+    '';
+
+  if (staff.role !== 'outlet' || !staff.outletId) {
+    return res.status(403).json({
+      success: false,
+      error: 'Hanya Pegawai Outlet pada cabang terkait yang dapat memverifikasi dan menyelesaikan pesanan.',
+    });
+  }
+
+  const activeOutletId = normalizeBranchId(staff.outletId);
+
+  try {
+    if (isPostgresConfigured()) {
+      const outcome = await completeOrderVerificationInPg({
+        rawCode,
+        activeOutletId,
+        staffDbUserId: staff.dbUserId,
+        staffUid: staff.sub,
+        staffUsername: staff.username,
+        staffName: staff.name,
+      });
+
+      return res.status(outcome.httpStatus).json({
+        success: outcome.ok,
+        message: outcome.message,
+        error: outcome.ok ? undefined : outcome.message,
+        verification: outcome.verification,
+        order: outcome.order,
+        inventory: outcome.inventory,
+        stockLogs: outcome.stockLogs,
+      });
+    }
+
+    const memOutcome = verifyOrderInMemory({
+      rawCode,
+      activeOutletId,
+      staffUserId: staff.dbUserId ?? staff.sub,
+      staffName: staff.name,
+    });
+
+    if (!memOutcome.ok) {
+      return res.status(memOutcome.httpStatus).json({
+        success: false,
+        error: memOutcome.error,
+        order: memOutcome.order,
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: `Pesanan ${memOutcome.order?.orderCode || memOutcome.order?.id} berhasil diverifikasi & stok cabang otomatis terpotong.`,
+      order: memOutcome.order,
+      inventory: memOutcome.inventory,
+      stockLogs: memOutcome.stockLogs,
+    });
+  } catch (error) {
+    console.error('Order verification execution failed:', error);
+    return res.status(500).json({
+      success: false,
+      error: 'Gagal menjalankan transaksi verifikasi pesanan.',
+    });
+  }
+}
+
+apiRouter.post('/orders/verify', verifyApiKey, requireStaffAuth, handleVerifyAndCompleteOrder);
+apiRouter.patch('/orders/:code/verify', verifyApiKey, requireStaffAuth, handleVerifyAndCompleteOrder);
+
+// 4. Update Order Status (legacy/KDS transitions)
 apiRouter.patch('/orders/:id/status', verifyApiKey, requireStaffAuth, async (req: StaffAuthenticatedRequest, res: Response) => {
   const id = String(req.params.id);
   const { status } = req.body;
@@ -272,9 +426,9 @@ apiRouter.patch('/orders/:id/status', verifyApiKey, requireStaffAuth, async (req
   }
 });
 
-// 5. Update Inventory Stock (Admin / Outlet adjustment)
+// 5. Update Inventory Stock (Outlet adjustment or Admin restock)
 apiRouter.put('/inventory', verifyApiKey, requireStaffAuth, async (req: StaffAuthenticatedRequest, res: Response) => {
-  const { outletId, productId, stock } = req.body;
+  const { outletId, productId, stock, reason, note } = req.body;
   if (!outletId || !productId || typeof stock !== 'number') {
     return res.status(400).json({ success: false, error: 'Parameter outletId, productId, dan stock wajib diisi' });
   }
@@ -285,19 +439,34 @@ apiRouter.put('/inventory', verifyApiKey, requireStaffAuth, async (req: StaffAut
 
   try {
     if (isPostgresConfigured()) {
-      const ok = await updateStockInPg(outletId, productId, Math.max(0, stock));
+      const ok = await updateStockInPg(outletId, productId, Math.max(0, stock), {
+        reason: reason === 'RESTOCK' ? 'RESTOCK' : 'ADJUSTMENT',
+        note: typeof note === 'string' ? note : undefined,
+        staffDbUserId: req.staff?.dbUserId ?? null,
+      });
       if (!ok) {
         return res.status(404).json({ success: false, error: 'Outlet atau varian tidak ditemukan' });
       }
-      const inventory = await getInventoryMapFromPg();
+      const [inventory, stockLogs] = await Promise.all([
+        getInventoryMapFromPg(),
+        getStockLogsFromPg(req.staff?.role === 'outlet' ? req.staff.outletId : undefined),
+      ]);
       return res.json({
         success: true,
         message: `Stok ${productId} di outlet ${outletId} diperbarui menjadi ${stock} box`,
         inventory,
+        stockLogs,
       });
     }
 
-    const success = updateStock(outletId, productId, Math.max(0, stock));
+    const success = updateStock(
+      outletId,
+      productId,
+      Math.max(0, stock),
+      reason === 'RESTOCK' ? 'RESTOCK' : 'ADJUSTMENT',
+      typeof note === 'string' ? note : undefined,
+      req.staff?.name
+    );
     if (!success) {
       return res.status(404).json({ success: false, error: 'Outlet atau varian tidak ditemukan' });
     }
@@ -306,10 +475,92 @@ apiRouter.put('/inventory', verifyApiKey, requireStaffAuth, async (req: StaffAut
       success: true,
       message: `Stok ${productId} di outlet ${outletId} diperbarui menjadi ${stock} box`,
       inventory: getDatabase().inventory,
+      stockLogs: getDatabase().stockLogs,
     });
   } catch (error: unknown) {
     console.error('Stock update error:', error);
     return res.status(500).json({ success: false, error: 'Gagal memperbarui stok outlet' });
+  }
+});
+
+// 5b. Admin Pusat / Kitchen Direct Restock (POST /api/inventory/restock)
+apiRouter.post('/inventory/restock', verifyApiKey, requireStaffAuth, async (req: StaffAuthenticatedRequest, res: Response) => {
+  if (req.staff?.role !== 'admin' && req.staff?.role !== 'kitchen') {
+    return res.status(403).json({ success: false, error: 'Hanya Admin Pusat atau Dapur Pusat yang dapat melakukan restok cabang.' });
+  }
+
+  const { outletId, productId, quantity, note } = req.body;
+  const qty = Number(quantity);
+  if (!outletId || !productId || !Number.isFinite(qty) || qty <= 0) {
+    return res.status(400).json({ success: false, error: 'Cabang, varian, dan jumlah restok (>0) wajib diisi.' });
+  }
+
+  try {
+    if (isPostgresConfigured()) {
+      const outcome = await restockOutletInPg({
+        outletId: String(outletId),
+        productId: String(productId),
+        addQty: qty,
+        note: typeof note === 'string' ? note : undefined,
+        staffDbUserId: req.staff?.dbUserId ?? null,
+      });
+      if (!outcome.ok) {
+        return res.status(404).json({ success: false, error: 'Cabang atau produk tidak ditemukan.' });
+      }
+      const [inventory, stockLogs] = await Promise.all([
+        getInventoryMapFromPg(),
+        getStockLogsFromPg(),
+      ]);
+      return res.json({
+        success: true,
+        message: `Restok +${qty} box berhasil ditambahkan ke ${outletId}.`,
+        inventory,
+        stockLogs,
+      });
+    }
+
+    const db = getDatabase();
+    const norm = normalizeBranchId(String(outletId));
+    const current = db.inventory[norm]?.[String(productId)]?.stock ?? 0;
+    const ok = updateStock(norm, String(productId), current + qty, 'RESTOCK', note, req.staff?.name);
+    if (!ok) {
+      return res.status(404).json({ success: false, error: 'Cabang atau produk tidak ditemukan.' });
+    }
+    return res.json({
+      success: true,
+      message: `Restok +${qty} box berhasil ditambahkan ke ${norm}.`,
+      inventory: getDatabase().inventory,
+      stockLogs: getDatabase().stockLogs,
+    });
+  } catch (error) {
+    console.error('Restock failed:', error);
+    return res.status(500).json({ success: false, error: 'Gagal memproses restok inventaris.' });
+  }
+});
+
+// 5c. Stock Logs Audit Endpoint
+apiRouter.get('/stock-logs', verifyApiKey, requireStaffAuth, async (req: StaffAuthenticatedRequest, res: Response) => {
+  const staff = req.staff!;
+  const scopedOutlet =
+    staff.role === 'outlet'
+      ? normalizeBranchId(staff.outletId || '')
+      : typeof req.query.outletId === 'string' && req.query.outletId
+      ? normalizeBranchId(req.query.outletId)
+      : undefined;
+
+  try {
+    if (isPostgresConfigured()) {
+      const logs = await getStockLogsFromPg(scopedOutlet);
+      return res.json({ success: true, stockLogs: logs });
+    }
+    const db = getDatabase();
+    const logs = scopedOutlet
+      ? db.stockLogs.filter((l) => normalizeBranchId(l.outletId) === scopedOutlet)
+      : db.stockLogs;
+    return res.json({ success: true, stockLogs: logs });
+  } catch (error) {
+    console.error('Failed to read stock logs:', error);
+    return res.status(500).json({ success: false, error: 'Gagal mengambil log perubahan stok.' });
   }
 });
 
@@ -433,7 +684,7 @@ apiRouter.post('/reset-seed', verifyApiKey, requireStaffAuth, async (req: StaffA
   }
 });
 
-// 9. Firebase-Authenticated Users API (Cloud SQL User Sync)
+// 9. Firebase-Authenticated Users API
 apiRouter.get('/users', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
     if (req.user?.uid && req.user?.email) {

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Product, Outlet, formatRupiah } from '../utils/orderCalculator';
-import { DirectOrder } from '../utils/orderManager';
+import { DirectOrder, isOrderCancelled } from '../utils/orderManager';
 
 interface MonthlyReportViewProps {
   products: Product[];
@@ -14,7 +14,7 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
 }) => {
   const currentMonthName = 'November 2026';
 
-  const validOrders = orders.filter((o) => o.status !== 'Dibatalkan');
+  const validOrders = orders.filter((o) => !isOrderCancelled(o.status));
   const totalRevenue = validOrders.reduce((sum, o) => sum + o.totalPrice, 0);
   const totalBoxesSold = validOrders.reduce((sum, o) => sum + o.totalQty, 0);
   const totalOrdersCount = validOrders.length;

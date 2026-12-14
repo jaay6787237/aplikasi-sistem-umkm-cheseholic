@@ -172,7 +172,9 @@ export function buildCrossBranchStockMatrix(
     const activeOrdersCount = orders.filter(
       (o) =>
         matchesBranch(o.outletId, branch.id) &&
+        o.status !== 'COMPLETED' &&
         o.status !== 'Selesai' &&
+        o.status !== 'CANCELLED' &&
         o.status !== 'Dibatalkan'
     ).length;
 
@@ -269,9 +271,11 @@ export function buildCentralProductionSummary(
     }
   });
 
-  const kdsTodoCount = orders.filter((o) => o.status === 'Baru').length;
+  const kdsTodoCount = orders.filter(
+    (o) => o.status === 'PENDING_VERIFICATION' || o.status === 'Baru'
+  ).length;
   const kdsCookingCount = orders.filter((o) => o.status === 'Diproses' || o.status === 'Siap').length;
-  const kdsDoneCount = orders.filter((o) => o.status === 'Selesai').length;
+  const kdsDoneCount = orders.filter((o) => o.status === 'COMPLETED' || o.status === 'Selesai').length;
 
   return {
     disiapkanCount,
@@ -315,7 +319,8 @@ export function buildMonthlyReport(
     ? dispatchLogs
     : dispatchLogs.filter((d) => extractYearMonth(d.timestamp, fallbackMonthKey) === monthKey);
 
-  const isCancelled = (status: string) => status === 'Dibatalkan' || status === 'Batal';
+  const isCancelled = (status: string) =>
+    status === 'CANCELLED' || status === 'Dibatalkan' || status === 'Batal';
 
   let totalRevenue = 0;
   let totalBoxesSold = 0;
@@ -330,7 +335,7 @@ export function buildMonthlyReport(
     }
     totalRevenue += order.totalPrice || 0;
     totalBoxesSold += order.totalQty || 0;
-    if (order.status === 'Selesai') completedOrders += 1;
+    if (order.status === 'COMPLETED' || order.status === 'Selesai') completedOrders += 1;
     else activeOrders += 1;
   });
 

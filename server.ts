@@ -27,22 +27,34 @@ async function startServer() {
   app.use(express.json());
   app.use(express.urlencoded({ extended: false }));
 
-  // Mount API Router
+  // Mount API Router first so /api/auth/login and /api/health respond immediately on boot
   app.use('/api', apiRouter);
 
   if (!isProd) {
-    // In dev: load Vite server in middleware mode
-    const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
-      server: {
-        middlewareMode: true,
-        hmr: process.env.DISABLE_HMR !== 'true',
-        watch: process.env.DISABLE_HMR === 'true' ? null : {},
-      },
-      appType: 'spa',
+    // Initialize Vite dev middleware without blocking port binding for /api/*
+    const viteMiddlewarePromise = import('vite').then(({ createServer: createViteServer }) =>
+      createViteServer({
+        server: {
+          middlewareMode: true,
+          hmr: process.env.DISABLE_HMR !== 'true',
+          watch: process.env.DISABLE_HMR === 'true' ? null : {},
+        },
+        appType: 'spa',
+      }).then((vite) => vite.middlewares)
+    );
+
+    viteMiddlewarePromise.catch((err) => {
+      console.error('[Cheeseholic Server] Vite middleware init error:', err);
     });
 
-    app.use(vite.middlewares);
+    app.use(async (req, res, next) => {
+      try {
+        const viteMiddlewares = await viteMiddlewarePromise;
+        viteMiddlewares(req, res, next);
+      } catch (err) {
+        next(err);
+      }
+    });
   } else {
     // In prod: serve compiled client assets from dist
     const distPath = path.resolve(__dirname, 'dist');

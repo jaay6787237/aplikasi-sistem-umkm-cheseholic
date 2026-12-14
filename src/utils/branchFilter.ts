@@ -217,8 +217,8 @@ export function groupOrdersForKds(
 ): KdsKanbanColumns {
   const branchOrders = filterOrdersByBranch(orders, activeBranchId);
   return {
-    todo: branchOrders.filter((o) => o.status === 'Baru'),
+    todo: branchOrders.filter((o) => o.status === 'PENDING_VERIFICATION' || o.status === 'Baru'),
     cooking: branchOrders.filter((o) => o.status === 'Diproses' || o.status === 'Siap'),
-    done: branchOrders.filter((o) => o.status === 'Selesai'),
+    done: branchOrders.filter((o) => o.status === 'COMPLETED' || o.status === 'Selesai'),
   };
 }

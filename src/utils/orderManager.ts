@@ -2,11 +2,32 @@
  * Order Manager & Audio Notification Utilities for Cheeseholic
  */
 
-
-
 export type DeliveryMode = 'delivery' | 'takeaway';
-export type PaymentMethod = 'QRIS' | 'Transfer BCA' | 'Transfer Mandiri' | 'Tunai di Outlet';
-export type OrderStatus = 'Baru' | 'Diproses' | 'Siap' | 'Selesai' | 'Dibatalkan';
+export type PaymentMethod = 'QRIS' | 'Transfer BCA' | 'Transfer Mandiri' | 'Tunai' | 'Tunai di Outlet';
+export type OrderStatus =
+  | 'PENDING_VERIFICATION'
+  | 'COMPLETED'
+  | 'CANCELLED'
+  | 'Baru'
+  | 'Diproses'
+  | 'Siap'
+  | 'Selesai'
+  | 'Dibatalkan';
+
+export type StockLogReason = 'ORDER_VERIFIED' | 'RESTOCK' | 'ADJUSTMENT';
+
+export interface StockLogEntry {
+  id: number | string;
+  outletId: string;
+  productId: string;
+  productName?: string;
+  orderId?: string | null;
+  changeAmount: number;
+  reason: StockLogReason;
+  note?: string | null;
+  createdByName?: string | null;
+  createdAt: string;
+}
 
 export interface OrderItem {
   productId: string;
@@ -19,7 +40,9 @@ export interface OrderItem {
 
 export interface DirectOrder {
   id: string;
+  orderCode?: string;
   createdAt: string;
+  createdAtIso?: string;
   outletId: string;
   outletName: string;
   customerName: string;
@@ -34,16 +57,44 @@ export interface DirectOrder {
   totalPrice: number;
   status: OrderStatus;
   readByOutlet: boolean;
+  verifiedBy?: number | string | null;
+  verifiedByName?: string | null;
+  verifiedAt?: string | null;
+}
+
+export function isOrderCompleted(status: string): boolean {
+  return status === 'COMPLETED' || status === 'Selesai';
+}
+
+export function isOrderCancelled(status: string): boolean {
+  return status === 'CANCELLED' || status === 'Dibatalkan' || status === 'Batal';
+}
+
+export function isOrderPendingVerification(status: string): boolean {
+  return (
+    status === 'PENDING_VERIFICATION' ||
+    status === 'Baru' ||
+    status === 'Diproses' ||
+    status === 'Siap'
+  );
+}
+
+export function formatOrderStatusLabel(status: string): string {
+  if (status === 'PENDING_VERIFICATION') return 'Menunggu Verifikasi';
+  if (status === 'COMPLETED') return 'Selesai Diverifikasi';
+  if (status === 'CANCELLED') return 'Dibatalkan';
+  return status;
 }
 
 // Web Audio API Chime Synthesizer for instant audible alert when new order arrives
 export function playOrderNotificationSound() {
   try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
 
-    // Notes: C5 (523.25Hz), E5 (659.25Hz), G5 (783.99Hz), C6 (1046.50Hz) - Arpeggio Chime
     const notes = [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((freq, index) => {
       const osc = ctx.createOscillator();
@@ -73,11 +124,39 @@ export function generateOrderId(): string {
   return `CH-${randomNum}`;
 }
 
+export const BRANCH_CODE_MAP: Record<string, string> = {
+  kedaton: 'KDT',
+  pahoman: 'PHM',
+  'uin-sukarame': 'UIN',
+  uin: 'UIN',
+  korpri: 'KPR',
+  navara: 'NVR',
+};
+
+export function getBranchCode(outletIdOrCode: string): string {
+  const clean = outletIdOrCode.trim().toLowerCase();
+  if (BRANCH_CODE_MAP[clean]) return BRANCH_CODE_MAP[clean];
+  const upper = outletIdOrCode.trim().toUpperCase();
+  if (Object.values(BRANCH_CODE_MAP).includes(upper)) return upper;
+  return 'KDT';
+}
+
+export function generateBranchOrderCode(outletIdOrCode: string, fixedDigits?: number): string {
+  const branchCode = getBranchCode(outletIdOrCode);
+  const digits =
+    typeof fixedDigits === 'number' && fixedDigits >= 1000 && fixedDigits <= 9999
+      ? fixedDigits
+      : Math.floor(1000 + Math.random() * 9000);
+  return `CH-${branchCode}-${digits}`;
+}
+
 // Initial sample orders for demonstration & live outlet testing
 export const INITIAL_DIRECT_ORDERS: DirectOrder[] = [
   {
-    id: 'CH-8921',
+    id: 'CH-KDT-8921',
+    orderCode: 'CH-KDT-8921',
     createdAt: 'Baru saja (14:32 WIB)',
+    createdAtIso: '2026-11-12T14:32:00.000Z',
     outletId: 'kedaton',
     outletName: 'Outlet Kedaton',
     customerName: 'Anisa Rahma',
@@ -105,12 +184,14 @@ export const INITIAL_DIRECT_ORDERS: DirectOrder[] = [
     ],
     totalQty: 3,
     totalPrice: 75000,
-    status: 'Baru',
+    status: 'PENDING_VERIFICATION',
     readByOutlet: false,
   },
   {
-    id: 'CH-8919',
+    id: 'CH-PHM-8919',
+    orderCode: 'CH-PHM-8919',
     createdAt: '15 Menit lalu (14:17 WIB)',
+    createdAtIso: '2026-11-12T14:17:00.000Z',
     outletId: 'pahoman',
     outletName: 'Outlet Pahoman',
     customerName: 'Dimas Prasetyo',
@@ -137,19 +218,21 @@ export const INITIAL_DIRECT_ORDERS: DirectOrder[] = [
     ],
     totalQty: 2,
     totalPrice: 50000,
-    status: 'Diproses',
+    status: 'PENDING_VERIFICATION',
     readByOutlet: true,
   },
   {
-    id: 'CH-8915',
+    id: 'CH-UIN-8915',
+    orderCode: 'CH-UIN-8915',
     createdAt: '35 Menit lalu (13:57 WIB)',
-    outletId: 'uin',
+    createdAtIso: '2026-11-12T13:57:00.000Z',
+    outletId: 'uin-sukarame',
     outletName: 'Outlet UIN Sukarame',
     customerName: 'Siti Mahasiswa UIN',
     customerPhone: '0896-9876-5432',
     deliveryMode: 'takeaway',
     notes: 'Titip di kasir ya mba',
-    paymentMethod: 'Tunai di Outlet',
+    paymentMethod: 'Tunai',
     paymentStatus: 'Bayar di Tempat',
     items: [
       {
@@ -162,7 +245,9 @@ export const INITIAL_DIRECT_ORDERS: DirectOrder[] = [
     ],
     totalQty: 1,
     totalPrice: 25000,
-    status: 'Siap',
+    status: 'COMPLETED',
     readByOutlet: true,
+    verifiedByName: 'Outlet UIN Sukarame',
+    verifiedAt: '2026-11-12T14:05:00.000Z',
   },
 ];

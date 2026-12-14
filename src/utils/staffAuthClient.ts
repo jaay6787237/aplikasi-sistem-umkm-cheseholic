@@ -11,6 +11,7 @@ export interface StaffLoginResponse {
   success: boolean;
   token?: string;
   user?: StaffUserInfo;
+  code?: string;
   error?: string;
 }
 
@@ -23,6 +24,7 @@ interface RawAuthJson {
   success?: unknown;
   token?: unknown;
   user?: StaffUserInfo;
+  code?: unknown;
   error?: unknown;
 }
 
@@ -46,8 +48,22 @@ export function parseAuthApiResponse(
     (contentType && contentType.toLowerCase().includes('text/html')) ||
     rawBody.trim().startsWith('<');
   const parsed = isHtml ? null : tryParseJson(rawBody);
+  const parsedCode =
+    parsed && typeof parsed.code === 'string' && parsed.code.trim()
+      ? parsed.code.trim()
+      : undefined;
+  const parsedError =
+    parsed && typeof parsed.error === 'string' && parsed.error.trim()
+      ? parsed.error.trim()
+      : undefined;
 
-  if (status >= 200 && status < 300 && parsed?.success === true && typeof parsed.token === 'string' && parsed.user) {
+  if (
+    status >= 200 &&
+    status < 300 &&
+    parsed?.success === true &&
+    typeof parsed.token === 'string' &&
+    parsed.user
+  ) {
     return {
       retryable: false,
       result: {
@@ -63,24 +79,75 @@ export function parseAuthApiResponse(
       retryable: false,
       result: {
         success: false,
-        error:
-          typeof parsed.error === 'string' && parsed.error.trim()
-            ? parsed.error
-            : 'Username atau password tidak valid.',
+        code: parsedCode,
+        error: parsedError || 'Username atau password salah.',
       },
     };
   }
 
-  if (status === 429 || status >= 500 || !parsed) {
-    const serverError =
-      parsed && typeof parsed.error === 'string' && parsed.error.trim()
-        ? parsed.error
-        : 'Tidak dapat menghubungi server autentikasi. Coba lagi sesaat.';
+  // Deterministic JSON 500 error from backend (e.g. missing DATABASE_URL or Neon PostgreSQL query error)
+  if (status >= 500 && parsed && parsedError) {
+    return {
+      retryable: false,
+      result: {
+        success: false,
+        code: parsedCode || 'SERVER_ERROR',
+        error: parsedError,
+      },
+    };
+  }
+
+  if (status === 404) {
+    return {
+      retryable: false,
+      result: {
+        success: false,
+        code: 'ENDPOINT_NOT_FOUND',
+        error:
+          parsedError ||
+          'Endpoint /api/auth/login tidak ditemukan (HTTP 404). Pastikan Serverless Function Vercel sudah ter-deploy.',
+      },
+    };
+  }
+
+  if (status === 405) {
+    return {
+      retryable: false,
+      result: {
+        success: false,
+        code: 'METHOD_NOT_ALLOWED',
+        error:
+          parsedError ||
+          'Metode HTTP untuk /api/auth/login ditolak server (HTTP 405).',
+      },
+    };
+  }
+
+  if (status === 429 || status === 502 || status === 503 || status === 504) {
     return {
       retryable: true,
       result: {
         success: false,
-        error: serverError,
+        code: parsedCode || `HTTP_${status}`,
+        error:
+          parsedError ||
+          `Gateway server autentikasi sementara belum siap (HTTP ${status}).`,
+      },
+    };
+  }
+
+  if (status >= 500 || !parsed) {
+    const snippet = rawBody.trim().replace(/\s+/g, ' ').slice(0, 140);
+    return {
+      retryable: status >= 500,
+      result: {
+        success: false,
+        code: parsedCode || `HTTP_${status || 'INVALID_RESPONSE'}`,
+        error:
+          parsedError ||
+          (isHtml
+            ? `Server /api/auth/login mengembalikan halaman HTML error (HTTP ${status}). Periksa log Serverless Function Vercel.`
+            : `Respons JSON dari /api/auth/login tidak valid (HTTP ${status}${snippet ? `: ${snippet}` : ''}).`),
       },
     };
   }
@@ -89,10 +156,8 @@ export function parseAuthApiResponse(
     retryable: false,
     result: {
       success: false,
-      error:
-        typeof parsed.error === 'string' && parsed.error.trim()
-          ? parsed.error
-          : 'Username atau password tidak valid.',
+      code: parsedCode,
+      error: parsedError || 'Username atau password tidak valid.',
     },
   };
 }
@@ -130,12 +195,13 @@ export async function performStaffLoginRequest(
     username,
     password,
     maxAttempts = 3,
-    retryDelaysMs = [350, 800],
-    timeoutMs = 8000,
+    retryDelaysMs = [400, 1000],
+    timeoutMs = 10000,
     sleepImpl = defaultSleep,
   } = options;
 
-  let lastError = 'Tidak dapat menghubungi server autentikasi. Coba lagi sesaat.';
+  let lastError = 'Koneksi ke /api/auth/login gagal tanpa respons dari server.';
+  let lastCode: string | undefined;
 
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -153,15 +219,36 @@ export async function performStaffLoginRequest(
       const contentType = res.headers?.get('content-type') ?? null;
       const parsedAttempt = parseAuthApiResponse(res.status, rawBody, contentType);
 
+      if (!parsedAttempt.result.success) {
+        console.error(
+          `[Auth Client] Gagal login pada ${url} (HTTP ${res.status}, percobaan ${attempt + 1}/${maxAttempts}):`,
+          parsedAttempt.result.error
+        );
+      }
+
       if (!parsedAttempt.retryable || attempt === maxAttempts - 1) {
         return parsedAttempt.result;
       }
 
       lastError = parsedAttempt.result.error || lastError;
-    } catch {
+      lastCode = parsedAttempt.result.code;
+    } catch (err: unknown) {
+      const isAbort = err instanceof Error && err.name === 'AbortError';
+      const detail = err instanceof Error ? err.message : String(err);
+      lastCode = isAbort ? 'REQUEST_TIMEOUT' : 'NETWORK_ERROR';
+      lastError = isAbort
+        ? `Permintaan ke ${url} timeout setelah ${Math.round(timeoutMs / 1000)} detik.`
+        : `Gagal terhubung ke ${url}: ${detail}`;
+
+      console.error(
+        `[Auth Client] Error jaringan saat mengakses ${url} (percobaan ${attempt + 1}/${maxAttempts}):`,
+        detail
+      );
+
       if (attempt === maxAttempts - 1) {
         return {
           success: false,
+          code: lastCode,
           error: lastError,
         };
       }
@@ -177,6 +264,7 @@ export async function performStaffLoginRequest(
 
   return {
     success: false,
+    code: lastCode,
     error: lastError,
   };
 }

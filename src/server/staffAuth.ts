@@ -6,6 +6,7 @@ export type StaffRole = 'outlet' | 'kitchen' | 'admin';
 
 export interface StaffAccountRecord {
   id: string;
+  dbUserId?: number;
   username: string;
   name: string;
   role: StaffRole;
@@ -18,6 +19,7 @@ export interface StaffAccountRecord {
 
 export interface StaffTokenPayload {
   sub: string;
+  dbUserId?: number;
   username: string;
   name: string;
   role: StaffRole;
@@ -35,12 +37,21 @@ declare global {
 }
 
 function getSessionSecret(): string {
-  const configured = process.env.STAFF_SESSION_SECRET?.trim();
+  const configured =
+    process.env.STAFF_SESSION_SECRET?.trim() ||
+    process.env.SESSION_SECRET?.trim();
   if (configured) return configured;
   if (!global._cheeseholicSessionSecret) {
     global._cheeseholicSessionSecret = crypto.randomBytes(32).toString('hex');
   }
   return global._cheeseholicSessionSecret;
+}
+
+export function mapDbRoleToStaffRole(dbRole: string | null | undefined): StaffRole {
+  const clean = (dbRole || '').trim().toLowerCase();
+  if (clean === 'admin_pusat' || clean === 'admin') return 'admin';
+  if (clean === 'dapur_pusat' || clean === 'kitchen') return 'kitchen';
+  return 'outlet';
 }
 
 // Scrypt salted hashes (`salt:hash`); every outlet branch, central kitchen, and admin has a unique password.
@@ -130,7 +141,7 @@ export const STAFF_ACCOUNTS: StaffAccountRecord[] = [
   },
 ];
 
-function constantTimeMatchStrings(a: string, b: string): boolean {
+export function constantTimeMatchStrings(a: string, b: string): boolean {
   const hashA = crypto.createHash('sha256').update(a).digest();
   const hashB = crypto.createHash('sha256').update(b).digest();
   return crypto.timingSafeEqual(hashA, hashB);
@@ -166,6 +177,7 @@ export function authenticateStaffCredentials(
 export function issueStaffToken(account: StaffAccountRecord, ttlSeconds = 12 * 60 * 60): string {
   const payload: StaffTokenPayload = {
     sub: account.id,
+    dbUserId: account.dbUserId,
     username: account.username,
     name: account.name,
     role: account.role,

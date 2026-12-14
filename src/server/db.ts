@@ -1,22 +1,36 @@
 /**
- * File-based JSON Database Engine for Cheeseholic
- * Provides structured, thread-safe persistence for:
- * - Direct Customer Orders
- * - Outlet Inventory (5 branches x 12 products)
- * - Kitchen Dispatch Logs & Courier Transits
- * - Audit Trail
+ * File-based JSON Database Engine for Cheeseholic (Fallback when PostgreSQL is not configured)
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { INITIAL_OUTLET_STOCKS, INITIAL_DISPATCH_LOGS } from '../data/initialInventory.ts';
-import { INITIAL_DIRECT_ORDERS, type DirectOrder, type OrderStatus } from '../utils/orderManager.ts';
-import { type VariantStock, type StockDispatchLog, type DispatchStatus, dispatchStockTransfer } from '../utils/inventoryManager.ts';
+import {
+  INITIAL_DIRECT_ORDERS,
+  type DirectOrder,
+  type OrderStatus,
+  type StockLogEntry,
+  generateBranchOrderCode,
+} from '../utils/orderManager.ts';
+import {
+  type VariantStock,
+  type StockDispatchLog,
+  type DispatchStatus,
+  dispatchStockTransfer,
+} from '../utils/inventoryManager.ts';
+import { normalizeBranchId } from '../utils/branchFilter.ts';
+import {
+  type OrderVerificationResult,
+  applyAtomicOrderVerificationInMemory,
+  evaluateOrderVerificationState,
+  normalizeOrderCodeInput,
+} from '../utils/orderVerification.ts';
 
 export interface DatabaseSchema {
   orders: DirectOrder[];
   inventory: Record<string, Record<string, VariantStock>>;
   dispatchLogs: StockDispatchLog[];
+  stockLogs: StockLogEntry[];
   lastUpdated: string;
   version: number;
 }
@@ -24,16 +38,15 @@ export interface DatabaseSchema {
 const DB_DIR = path.resolve(process.cwd(), 'data');
 const DB_FILE = path.join(DB_DIR, 'database.json');
 
-// In-memory cache
 let inMemoryDb: DatabaseSchema = {
   orders: INITIAL_DIRECT_ORDERS,
   inventory: INITIAL_OUTLET_STOCKS,
   dispatchLogs: INITIAL_DISPATCH_LOGS,
+  stockLogs: [],
   lastUpdated: new Date().toISOString(),
   version: 1,
 };
 
-// Initialize DB file if not exists
 export function initDatabase(): DatabaseSchema {
   try {
     if (!fs.existsSync(DB_DIR)) {
@@ -44,18 +57,21 @@ export function initDatabase(): DatabaseSchema {
       const raw = fs.readFileSync(DB_FILE, 'utf-8');
       const parsed: DatabaseSchema = JSON.parse(raw);
 
-      // Clean up test fixtures and deduplicate orders by ID
       const seenOrderIds = new Set<string>();
       const cleanOrders: DirectOrder[] = [];
-      for (const order of (parsed.orders || [])) {
+      for (const order of parsed.orders || []) {
         if (!order || !order.id) continue;
-        if (order.id.startsWith('CH-TEST-SYNC')) continue; // purge test fixtures
+        if (order.id.startsWith('CH-TEST-SYNC')) continue;
         if (!seenOrderIds.has(order.id)) {
           seenOrderIds.add(order.id);
-          cleanOrders.push(order);
+          cleanOrders.push({
+            ...order,
+            orderCode: order.orderCode || order.id,
+          });
         }
       }
       parsed.orders = cleanOrders;
+      parsed.stockLogs = Array.isArray(parsed.stockLogs) ? parsed.stockLogs : [];
       inMemoryDb = parsed;
     } else {
       saveDatabase();
@@ -83,27 +99,87 @@ export function getDatabase(): DatabaseSchema {
   return inMemoryDb;
 }
 
-export function addOrder(newOrder: DirectOrder): { order: DirectOrder; inventory: Record<string, Record<string, VariantStock>> } {
-  // Prevent duplicate order IDs in state
-  const existingIdx = inMemoryDb.orders.findIndex((o) => o.id === newOrder.id);
+export function addOrder(newOrder: DirectOrder): {
+  order: DirectOrder;
+  inventory: Record<string, Record<string, VariantStock>>;
+} {
+  const normalizedOutletId = normalizeBranchId(newOrder.outletId);
+  const orderCode =
+    newOrder.orderCode ||
+    (newOrder.id.startsWith('CH-') ? newOrder.id : generateBranchOrderCode(normalizedOutletId));
+
+  const storedOrder: DirectOrder = {
+    ...newOrder,
+    id: newOrder.id || orderCode,
+    orderCode,
+    outletId: normalizedOutletId,
+  };
+
+  const existingIdx = inMemoryDb.orders.findIndex((o) => o.id === storedOrder.id);
   if (existingIdx !== -1) {
-    inMemoryDb.orders[existingIdx] = newOrder;
+    inMemoryDb.orders[existingIdx] = storedOrder;
   } else {
-    inMemoryDb.orders.unshift(newOrder);
+    inMemoryDb.orders.unshift(storedOrder);
   }
 
-  // Automatically deduct stock for this target outlet
-  const outletStocks = inMemoryDb.inventory[newOrder.outletId];
-  if (outletStocks) {
-    newOrder.items.forEach((item) => {
-      if (outletStocks[item.productId]) {
-        outletStocks[item.productId].stock = Math.max(0, outletStocks[item.productId].stock - item.qty);
-      }
-    });
+  // Legacy 'Baru' orders deduct immediately (unit test compatibility);
+  // New PENDING_VERIFICATION orders deduct strictly upon outlet verification.
+  if (storedOrder.status === 'Baru') {
+    const outletStocks = inMemoryDb.inventory[normalizedOutletId];
+    if (outletStocks) {
+      storedOrder.items.forEach((item) => {
+        if (outletStocks[item.productId]) {
+          outletStocks[item.productId].stock = Math.max(
+            0,
+            outletStocks[item.productId].stock - item.qty
+          );
+        }
+      });
+    }
   }
 
   saveDatabase();
-  return { order: newOrder, inventory: inMemoryDb.inventory };
+  return { order: storedOrder, inventory: inMemoryDb.inventory };
+}
+
+export function lookupOrderVerificationInMemory(
+  rawCode: string,
+  activeOutletId: string
+): OrderVerificationResult {
+  const code = normalizeOrderCodeInput(rawCode);
+  const found =
+    inMemoryDb.orders.find((o) => normalizeOrderCodeInput(o.orderCode || o.id) === code) || null;
+  return evaluateOrderVerificationState({
+    rawCode: code,
+    activeOutletId,
+    order: found,
+  });
+}
+
+export function verifyOrderInMemory(params: {
+  rawCode: string;
+  activeOutletId: string;
+  staffUserId?: number | string | null;
+  staffName: string;
+}) {
+  const result = applyAtomicOrderVerificationInMemory({
+    rawCode: params.rawCode,
+    activeOutletId: params.activeOutletId,
+    staffUserId: params.staffUserId,
+    staffName: params.staffName,
+    orders: inMemoryDb.orders,
+    inventory: inMemoryDb.inventory,
+    stockLogs: inMemoryDb.stockLogs,
+  });
+
+  if (result.ok) {
+    inMemoryDb.orders = result.orders;
+    inMemoryDb.inventory = result.inventory;
+    inMemoryDb.stockLogs = result.stockLogs.slice(0, 200);
+    saveDatabase();
+  }
+
+  return result;
 }
 
 export function updateOrderStatus(orderId: string, status: OrderStatus): DirectOrder | null {
@@ -114,9 +190,32 @@ export function updateOrderStatus(orderId: string, status: OrderStatus): DirectO
   return order;
 }
 
-export function updateStock(outletId: string, productId: string, stock: number): boolean {
-  if (inMemoryDb.inventory[outletId] && inMemoryDb.inventory[outletId][productId]) {
-    inMemoryDb.inventory[outletId][productId].stock = stock;
+export function updateStock(
+  outletId: string,
+  productId: string,
+  stock: number,
+  reason: StockLogEntry['reason'] = 'ADJUSTMENT',
+  note?: string,
+  staffName?: string
+): boolean {
+  const norm = normalizeBranchId(outletId);
+  if (inMemoryDb.inventory[norm] && inMemoryDb.inventory[norm][productId]) {
+    const prev = inMemoryDb.inventory[norm][productId].stock;
+    const next = Math.max(0, stock);
+    inMemoryDb.inventory[norm][productId].stock = next;
+    const delta = next - prev;
+    if (delta !== 0) {
+      inMemoryDb.stockLogs.unshift({
+        id: `SL-${Date.now()}`,
+        outletId: norm,
+        productId,
+        changeAmount: delta,
+        reason,
+        note: note || `Stok diperbarui menjadi ${next} box`,
+        createdByName: staffName || null,
+        createdAt: new Date().toISOString(),
+      });
+    }
     saveDatabase();
     return true;
   }
@@ -126,7 +225,6 @@ export function updateStock(outletId: string, productId: string, stock: number):
 export function addDispatchLog(newLog: StockDispatchLog): StockDispatchLog {
   inMemoryDb.dispatchLogs.unshift(newLog);
 
-  // If already received, increment stock
   if (newLog.status === 'Selesai & Diterima') {
     const res = dispatchStockTransfer(inMemoryDb.inventory, newLog);
     if (res.success) {
@@ -161,6 +259,7 @@ export function resetSeedData(): DatabaseSchema {
     orders: INITIAL_DIRECT_ORDERS,
     inventory: INITIAL_OUTLET_STOCKS,
     dispatchLogs: INITIAL_DISPATCH_LOGS,
+    stockLogs: [],
     lastUpdated: new Date().toISOString(),
     version: inMemoryDb.version + 1,
   };

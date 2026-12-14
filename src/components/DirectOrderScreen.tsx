@@ -7,7 +7,7 @@
 import { useState } from 'react';
 import { Product, Outlet, calculateOrderTotals, formatRupiah } from '../utils/orderCalculator';
 import { VariantStock } from '../utils/inventoryManager';
-import { DirectOrder, DeliveryMode, PaymentMethod, generateOrderId, playOrderNotificationSound } from '../utils/orderManager';
+import { DirectOrder, DeliveryMode, PaymentMethod, generateBranchOrderCode, playOrderNotificationSound } from '../utils/orderManager';
 import { DOMISILI_AREAS, DomisiliArea } from '../data/domisiliAreas';
 import { normalizeBranchId } from '../utils/branchFilter';
 import { DessertImage } from './DessertImage';
@@ -22,7 +22,7 @@ interface DirectOrderScreenProps {
   selectedOutletId: string;
   setSelectedOutletId: (id: string) => void;
   inventoryState: Record<string, Record<string, VariantStock>>;
-  onOrderCreated: (newOrder: DirectOrder) => void;
+  onOrderCreated: (newOrder: DirectOrder) => Promise<DirectOrder | null> | void;
 }
 
 export function DirectOrderScreen({
@@ -74,7 +74,7 @@ export function DirectOrderScreen({
     }, 1200);
   };
 
-  const handlePlaceOrder = (e: React.FormEvent) => {
+  const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
     if (totals.totalQty === 0) {
@@ -92,7 +92,8 @@ export function DirectOrderScreen({
       return;
     }
 
-    const orderId = generateOrderId();
+    const normalizedOutlet = normalizeBranchId(selectedOutlet.id);
+    const orderCode = generateBranchOrderCode(normalizedOutlet);
     const now = new Date();
     const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')} WIB`;
 
@@ -106,9 +107,11 @@ export function DirectOrderScreen({
     }));
 
     const newOrder: DirectOrder = {
-      id: orderId,
+      id: orderCode,
+      orderCode,
       createdAt: `Hari ini (${timeStr})`,
-      outletId: normalizeBranchId(selectedOutlet.id),
+      createdAtIso: now.toISOString(),
+      outletId: normalizedOutlet,
       outletName: selectedOutlet.name,
       customerName: customerName.trim(),
       customerPhone: customerPhone.trim(),
@@ -116,18 +119,22 @@ export function DirectOrderScreen({
       address: deliveryMode === 'delivery' ? address.trim() : undefined,
       notes: notes.trim() || undefined,
       paymentMethod,
-      paymentStatus: paymentMethod === 'Tunai di Outlet' ? 'Bayar di Tempat' : 'Lunas',
+      paymentStatus: paymentMethod === 'Tunai di Outlet' || paymentMethod === 'Tunai' ? 'Bayar di Tempat' : 'Menunggu Verifikasi',
       items: orderItems,
       totalQty: totals.totalQty,
       totalPrice: totals.totalPrice,
-      status: 'Baru',
+      status: 'PENDING_VERIFICATION',
       readByOutlet: false,
     };
 
     playOrderNotificationSound();
-    onOrderCreated(newOrder);
-    setCreatedOrder(newOrder);
-    clearCart();
+    try {
+      const persisted = await onOrderCreated(newOrder);
+      setCreatedOrder(persisted || newOrder);
+      clearCart();
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Gagal membuat pesanan.');
+    }
   };
 
   return (
@@ -641,16 +648,23 @@ export function DirectOrderScreen({
       {createdOrder && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border-2 border-[#FFC700] relative max-h-[90vh] overflow-y-auto">
-            <div className="text-center space-y-2">
-              <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-sm animate-bounce">
-                <span className="material-symbols-outlined text-4xl">check_circle</span>
+            <div className="text-center space-y-2.5">
+              <div className="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-sm">
+                <span className="material-symbols-outlined text-3xl">receipt_long</span>
               </div>
-              <span className="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold font-headline">
-                Pesanan Berhasil Terkirim!
+              <span className="inline-block px-3 py-1 rounded-md bg-amber-50 text-[#B45309] border border-amber-200 text-[11px] font-extrabold font-headline uppercase">
+                BUKTI PEMESANAN • MENUNGGU VERIFIKASI OUTLET
               </span>
-              <h2 className="text-2xl font-extrabold font-headline text-[#311309]">{createdOrder.id}</h2>
-              <p className="text-xs text-gray-500">
-                Pesanan Anda telah diteruskan secara langsung ke terminal outlet <b>{createdOrder.outletName}</b>!
+              <div className="p-4 rounded-2xl bg-[#311309] text-white border-2 border-[#FFCC00]">
+                <span className="text-[10px] font-headline font-bold uppercase tracking-widest text-[#FFCC00] block">
+                  KODE PESANAN
+                </span>
+                <h2 className="text-3xl font-black font-mono tracking-widest text-white mt-1 select-all">
+                  {createdOrder.orderCode || createdOrder.id}
+                </h2>
+              </div>
+              <p className="text-xs text-gray-600">
+                Tunjukkan kode di atas kepada pegawai di <b>{createdOrder.outletName}</b> untuk verifikasi pesanan!
               </p>
             </div>
 

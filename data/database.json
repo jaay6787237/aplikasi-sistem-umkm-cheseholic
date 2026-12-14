@@ -1,8 +1,10 @@
 {
   "orders": [
     {
-      "id": "CH-8921",
+      "id": "CH-KDT-8921",
+      "orderCode": "CH-KDT-8921",
       "createdAt": "Baru saja (14:32 WIB)",
+      "createdAtIso": "2026-11-12T14:32:00.000Z",
       "outletId": "kedaton",
       "outletName": "Outlet Kedaton",
       "customerName": "Anisa Rahma",
@@ -30,12 +32,14 @@
       ],
       "totalQty": 3,
       "totalPrice": 75000,
-      "status": "Baru",
+      "status": "PENDING_VERIFICATION",
       "readByOutlet": false
     },
     {
-      "id": "CH-8919",
+      "id": "CH-PHM-8919",
+      "orderCode": "CH-PHM-8919",
       "createdAt": "15 Menit lalu (14:17 WIB)",
+      "createdAtIso": "2026-11-12T14:17:00.000Z",
       "outletId": "pahoman",
       "outletName": "Outlet Pahoman",
       "customerName": "Dimas Prasetyo",
@@ -62,19 +66,21 @@
       ],
       "totalQty": 2,
       "totalPrice": 50000,
-      "status": "Diproses",
+      "status": "PENDING_VERIFICATION",
       "readByOutlet": true
     },
     {
-      "id": "CH-8915",
+      "id": "CH-UIN-8915",
+      "orderCode": "CH-UIN-8915",
       "createdAt": "35 Menit lalu (13:57 WIB)",
-      "outletId": "uin",
+      "createdAtIso": "2026-11-12T13:57:00.000Z",
+      "outletId": "uin-sukarame",
       "outletName": "Outlet UIN Sukarame",
       "customerName": "Siti Mahasiswa UIN",
       "customerPhone": "0896-9876-5432",
       "deliveryMode": "takeaway",
       "notes": "Titip di kasir ya mba",
-      "paymentMethod": "Tunai di Outlet",
+      "paymentMethod": "Tunai",
       "paymentStatus": "Bayar di Tempat",
       "items": [
         {
@@ -87,8 +93,10 @@
       ],
       "totalQty": 1,
       "totalPrice": 25000,
-      "status": "Siap",
-      "readByOutlet": true
+      "status": "COMPLETED",
+      "readByOutlet": true,
+      "verifiedByName": "Outlet UIN Sukarame",
+      "verifiedAt": "2026-11-12T14:05:00.000Z"
     }
   ],
   "inventory": {
@@ -504,6 +512,18 @@
       "notes": "Sedang dikemas dalam thermal box untuk driver online"
     }
   ],
-  "lastUpdated": "2026-12-14T01:44:48.761Z",
+  "stockLogs": [
+    {
+      "id": "SL-1797216591399",
+      "outletId": "kedaton",
+      "productId": "lotus-biscoff",
+      "changeAmount": 24,
+      "reason": "ADJUSTMENT",
+      "note": "Stok diperbarui menjadi 25 box",
+      "createdByName": null,
+      "createdAt": "2026-12-14T02:49:51.399Z"
+    }
+  ],
+  "lastUpdated": "2026-12-14T02:49:51.399Z",
   "version": 4
 }

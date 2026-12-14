@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AuthUserSession } from './LoginScreen';
-import { loginStaffAccount, logoutStaffAccount } from '../services/apiSync';
+import { loginStaffAccount, logoutStaffAccount, warmupAuthServer } from '../services/apiSync';
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -24,6 +24,12 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      void warmupAuthServer();
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
